@@ -46,6 +46,13 @@ class Theme(IntEnum):
     DARK = FLUX_THEME_DARK
 
 
+class Backdrop(IntEnum):
+    NONE = FLUX_BACKDROP_NONE
+    MICA = FLUX_BACKDROP_MICA
+    MICA_ALT = FLUX_BACKDROP_MICA_ALT
+    ACRYLIC = FLUX_BACKDROP_ACRYLIC
+
+
 class ScrollPos:
     __slots__ = ("x", "y", "max_x", "max_y")
 
@@ -725,7 +732,7 @@ def hot_swap(update, view):
     return ok
 
 
-def run(model, update, view, *, title="xenthon", width=960, height=640, theme=Theme.SYSTEM, hot=False):
+def run(model, update, view, *, title="xenthon", width=960, height=640, theme=Theme.SYSTEM, backdrop=Backdrop.MICA, hot=False):
     """With ``hot``, the module defining ``update`` and the ``.py`` files beside it are watched and reloaded."""
     if hot_reloading:
         return 0
@@ -739,7 +746,7 @@ def run(model, update, view, *, title="xenthon", width=960, height=640, theme=Th
     cfg.width = width
     cfg.height = height
     cfg.theme = int(theme)
-    cfg.backdrop = FLUX_BACKDROP_MICA
+    cfg.backdrop = int(backdrop)
     flux_controls_all()
     rt.flux = flux_app_create(&cfg)
     PyMem_Free(wide)

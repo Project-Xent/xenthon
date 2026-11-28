@@ -239,7 +239,10 @@ cdef extern from "fluxent/flux_app.h" nogil:
         void *user
 
     enum:
+        FLUX_BACKDROP_NONE
         FLUX_BACKDROP_MICA
+        FLUX_BACKDROP_MICA_ALT
+        FLUX_BACKDROP_ACRYLIC
         FLUX_THEME_SYSTEM
         FLUX_THEME_LIGHT
         FLUX_THEME_DARK
