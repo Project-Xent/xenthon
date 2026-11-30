@@ -39,6 +39,7 @@ P_RATING = XTK_EVENT_PAYLOAD_RATING
 P_INDEX_BOOL = XTK_EVENT_PAYLOAD_INDEX_BOOL
 P_RANGE = XTK_EVENT_PAYLOAD_RANGE
 P_SCROLL = XTK_EVENT_PAYLOAD_SCROLL
+P_MOVE = XTK_EVENT_PAYLOAD_MOVE
 
 include "_ids.pxi"
 
@@ -389,6 +390,8 @@ cdef tuple payload_args(const XtkEventPayload *p):
         return (p.u.index_bool.index, bool(p.u.index_bool.value))
     if kind == XTK_EVENT_PAYLOAD_RANGE:
         return (p.u.range.start, p.u.range.end)
+    if kind == XTK_EVENT_PAYLOAD_MOVE:
+        return (p.u.move.from_, p.u.move.to)
     if kind == XTK_EVENT_PAYLOAD_SCROLL:
         return (ScrollPos(p.u.scroll.x, p.u.scroll.y, p.u.scroll.max_x, p.u.scroll.max_y),)
     return ()

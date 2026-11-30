@@ -32,6 +32,25 @@ def close_tab(s, index):
     return State(s.ids[:index] + s.ids[index + 1:], s.next, selection_after_close(s, index))
 
 
+def selection_after_move(sel, source, target):
+    if sel == source:
+        return target
+    if source < sel <= target:
+        return sel - 1
+    if target <= sel < source:
+        return sel + 1
+    return sel
+
+
+def move_tab(s, source, target):
+    count = len(s.ids)
+    if source >= count or target >= count:
+        return s
+    ids = list(s.ids)
+    ids.insert(target, ids.pop(source))
+    return State(tuple(ids), s.next, selection_after_move(s.sel, source, target))
+
+
 def add_tab(s):
     if len(s.ids) >= MAX_TABS:
         return s
@@ -44,6 +63,8 @@ def update(s, msg):
             return State(s.ids, s.next, i)
         case ("close", i):
             return close_tab(s, i)
+        case ("move", source, target):
+            return move_tab(s, source, target)
         case "add":
             return add_tab(s)
     return s
@@ -63,7 +84,8 @@ def view(s):
         common.header("TabView", "Tabs live in the model: selection, close, and add update the retained control."),
         common.example("A TabView with closable tabs and an add button.", xt.tabs(
             content, h=280, items=tabs, sel=sel, addvisible=True,
-            on_select=lambda i: ("select", i), on_close=lambda i: ("close", i), on_invoke="add",
+            on_select=lambda i: ("select", i), on_close=lambda i: ("close", i),
+            on_move=lambda a, b: ("move", a, b), on_invoke="add",
         )),
         gap=20, items="stretch",
     )

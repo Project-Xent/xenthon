@@ -1621,6 +1621,7 @@ def tabs(
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_close: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_move: Msg | Callable[[int, int], Msg] | None = None,
     items: Sequence[str | tuple[str | None, str]] | None = None,
 ) -> El[Msg]: ...
 

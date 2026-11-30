@@ -88,6 +88,10 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         float max_x
         float max_y
 
+    ctypedef struct XtkPayloadMove:
+        int32_t from_ "from"
+        int32_t to
+
     ctypedef union XtkEventPayloadU:
         bint b
         int32_t i32
@@ -100,6 +104,7 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         XtkPayloadRange range
         XtkPayloadWindow window
         XtkPayloadScroll scroll
+        XtkPayloadMove move
 
     ctypedef struct XtkEventPayload:
         int kind
@@ -180,6 +185,7 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         XTK_EVENT_PAYLOAD_RANGE
         XTK_EVENT_PAYLOAD_WINDOW
         XTK_EVENT_PAYLOAD_SCROLL
+        XTK_EVENT_PAYLOAD_MOVE
         XTK_MIRROR_MAX
 
     XtkScene xtk_scene_fromhost(XtkHost *host)

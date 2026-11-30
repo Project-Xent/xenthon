@@ -189,6 +189,7 @@ cdef extern from "xtk/xtk.h":
         XTK_CTRL_NAVITEM
         XTK_CTRL_TABS
         XTK_PROP_ADD_VISIBLE
+        XTK_EVENT_MOVE
         XTK_CTRL_TABITEM
         XTK_CTRL_LISTITEM
         XTK_CTRL_LISTBOX
