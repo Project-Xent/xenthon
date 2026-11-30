@@ -39,7 +39,7 @@ def view(s):
         common.header("Menus & links", "MenuBar and DropDownButton open flyout menus; RepeatButton fires while held; HyperlinkButton opens a URL."),
         common.example("A MenuBar with File / Edit / Help menus.", common.card(
             xt.menubar(
-                xt.menufly(item(4), item(5), xt.menuitem(), item(6), text="File"),
+                xt.menufly(item(4), item(5), xt.menusep(), item(6), text="File"),
                 xt.menufly(item(7, "Undo"), item(8, "Redo"), text="Edit"),
                 xt.menufly(item(9), text="Help"),
             ),

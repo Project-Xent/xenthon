@@ -13,6 +13,10 @@ class TreeNode(NamedTuple):
     children: tuple = ()
 
 
+def menusep():
+    return menuitem()
+
+
 sep = object()
 
 
