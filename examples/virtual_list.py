@@ -20,21 +20,21 @@ def update(model: Model, msg: Select) -> Model:
 
 
 def row(i: int) -> xtk.El:
-    return xtk.container(
-        xtk.text(text=str(i), w=72, fontsize=12),
-        xtk.text(text=f"Item number {i}", fontsize=14),
-        dir=xtk.StackDirection.ROW, gap=12, items=xtk.FlexAlign.CENTER,
+    return xtk.row(
+        xtk.text(str(i), w=72, fontsize=12),
+        xtk.text(f"Item number {i}", fontsize=14),
+        gap=12, items="center",
     )
 
 
 def view(model: Model) -> xtk.El:
     status = f"Selected row: {model.selected}" if model.selected >= 0 else "Nothing selected yet."
-    return xtk.container(
-        xtk.text(text="100,000 rows", fontsize=28, fontweight=xtk.FontWeight.SEMI_BOLD),
-        xtk.text(text=status),
-        xtk.list(grow=1, itemh=40, mode=xtk.ListSelMode.SINGLE, sel=model.selected, on_select=Select,
-               items=(100_000, row)),
-        dir=xtk.StackDirection.COLUMN, grow=1, gap=12, pl=32, pt=32, pr=32, pb=32,
+    return xtk.column(
+        xtk.text("100,000 rows", fontsize=28, fontweight="semi_bold"),
+        xtk.text(status),
+        xtk.list(grow=1, itemh=40, mode="single", sel=model.selected, on_select=Select,
+                 virtual=xtk.items(100_000, row)),
+        grow=1, gap=12, p=32,
     )
 
 

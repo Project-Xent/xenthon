@@ -32,6 +32,10 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         char *data
         uint32_t len
 
+    ctypedef struct XtkValueBytes:
+        unsigned char *data
+        uint32_t len
+
     ctypedef union XtkValueU:
         bint b
         int32_t i32
@@ -41,6 +45,7 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         XtkColor color
         XtkValueString string
         XtkResource resource
+        XtkValueBytes bytes
 
     ctypedef struct XtkValue:
         int kind
@@ -158,6 +163,7 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         XTK_VALUE_COLOR
         XTK_VALUE_STRING
         XTK_VALUE_RESOURCE
+        XTK_VALUE_BYTES
         XTK_EVENT_PHASE_MASK_TARGET
         XTK_EVENT_CONTINUE
         XTK_EVENT_HANDLED
@@ -204,9 +210,6 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         const char *icon
         const char *label
 
-    enum:
-        XTK_NAV_TITLE_BAR_TALL
-
     ctypedef struct XtkNavDesc:
         const XtkNavItemDesc *items
         int nitem
@@ -214,6 +217,20 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         uint8_t window_title_bar
         const char *app_title
 
+    ctypedef struct XtkTreeNodeDesc:
+        const char *text
+        const char *icon
+        bint expanded
+        bint disabled
+        bint checked
+        const XtkTreeNodeDesc *children
+        int32_t child_count
+
+    ctypedef struct XtkTreeDesc:
+        const XtkTreeNodeDesc *roots
+        int32_t nroot
+
+    bint xtk_txn_settree(XtkTxn *txn, XtkNodeRef target, const XtkTreeDesc *tree)
     bint xtk_txn_setitems(XtkTxn *txn, XtkNodeRef target, const char *const *items, int count)
     bint xtk_txn_setselitems(XtkTxn *txn, XtkNodeRef target, const XtkSelectorItem *items, int count)
     bint xtk_txn_settabs(XtkTxn *txn, XtkNodeRef target, const XtkTabDesc *tabs, int count)
@@ -254,6 +271,30 @@ cdef extern from "fluxent/flux_app.h" nogil:
     void flux_app_onframe(FluxApp *app, void (*cb)(void *ctx) noexcept, void *ctx)
     bint flux_app_invoke(FluxApp *app, void (*fn)(void *ctx) noexcept nogil, void *ctx)
     bint flux_app_setfocus(FluxApp *app, XtkCtrl control)
+
+
+cdef extern from "fluxent/flux_host.h" nogil:
+    XtkResource flux_image_respath(const char *path)
+
+
+cdef extern from "fluxent/flux_theme.h" nogil:
+    bint flux_animations_enabled()
+    void flux_set_animations_override(int mode)
+
+
+cdef extern from "fluxent/flux_window.h" nogil:
+    ctypedef struct FluxWindow:
+        pass
+
+    void flux_window_setbackdrop(FluxWindow *win, int backdrop_type)
+
+
+cdef extern from "fluxent/flux_app.h" nogil:
+    FluxWindow *flux_app_window(FluxApp *app)
+
+
+cdef extern from "xtk/xtk.h" nogil:
+    int xtk_nav_recommended_transition(int prev_index, int next_index, int mode)
 
 
 cdef extern from "fluxent/flux_host.h" nogil:

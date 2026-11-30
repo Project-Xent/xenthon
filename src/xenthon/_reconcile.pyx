@@ -1,7 +1,9 @@
 # cython: language_level=3, boundscheck=False, wraparound=False
 
 import math
+import struct
 import traceback
+from bisect import bisect_left
 from enum import IntEnum
 
 from cpython.mem cimport PyMem_Free, PyMem_Malloc
@@ -24,6 +26,7 @@ K_ENUM = 5
 K_COLOR = 6
 K_STRING = 7
 K_RESOURCE = 8
+K_BYTES = 9
 
 P_NONE = XTK_EVENT_PAYLOAD_NONE
 P_BOOL = XTK_EVENT_PAYLOAD_BOOL
@@ -73,13 +76,21 @@ cdef class Spec:
     cdef readonly dict events
     cdef readonly bint virtual
     cdef readonly object model
+    cdef readonly object primary
+    cdef readonly dict shorthands
+    cdef readonly tuple preset
+    cdef readonly bint a11y
 
-    def __init__(self, ty, props, events, virtual, model):
+    def __init__(self, ty, props, events, virtual, model, primary, shorthands, preset, a11y):
         self.ty = ty
         self.props = props
         self.events = events
         self.virtual = virtual
         self.model = model
+        self.primary = primary
+        self.shorthands = shorthands
+        self.preset = preset
+        self.a11y = a11y
 
 
 cdef class El:
@@ -89,49 +100,185 @@ cdef class El:
     cdef public dict handlers
     cdef public list kids
     cdef public object items
+    cdef public object groups
     cdef public object focus
     cdef public object model
+    cdef public object memo
 
 
-def el(Spec spec, tuple children, dict kw):
+cdef class Items:
+    cdef readonly object count
+    cdef readonly object item
+
+    def __init__(self, count, item):
+        self.count = count
+        self.item = item
+
+
+def items(count, item):
+    return Items(count, item)
+
+
+cdef class A11y:
+    cdef readonly dict fields
+
+    def __init__(self, **kw):
+        for name in kw:
+            if name not in A11Y_FIELDS:
+                raise TypeError(f"unknown accessibility field '{name}'")
+        self.fields = kw
+
+
+cdef El blank(uint32_t ty):
     cdef El e = El.__new__(El)
-    e.ty = spec.ty
+    e.ty = ty
     e.key = None
     e.props = []
     e.handlers = {}
-    e.kids = [kid for kid in children if kid is not None]
+    e.kids = []
     e.items = None
+    e.groups = None
     e.focus = None
     e.model = None
-    if spec.model == "nav":
-        kw = dict(kw)
-        nav = (kw.pop("items", None), kw.pop("titlebar", None), kw.pop("title", None))
-        if nav != (None, None, None):
-            e.model = ("nav", (tuple(nav[0] or ()), bool(nav[1]), nav[2]))
-    for name, value in kw.items():
-        if value is None:
-            continue
-        if name == "key":
-            e.key = value
-        elif name == "focus":
-            e.focus = value
-        elif name == "items" and spec.virtual:
-            count, item = value
-            e.items = (count, item)
-            e.props.append((XTK_PROP_ITEM_COUNT, K_I32, min(int(count), 2147483647)))
-        elif name == "items" and spec.model in ("strings", "tabs", "selector"):
-            e.model = (spec.model, tuple(value))
-        elif name == "names" and spec.model == "names":
-            e.model = ("strings", tuple(value))
-        elif name in spec.props:
-            pid, kind = spec.props[name]
-            e.props.append((pid, kind, int(value) if kind == K_ENUM else value))
-        elif name in spec.events:
-            event, payload = spec.events[name]
-            e.handlers[event] = (payload, value)
-        else:
-            raise TypeError(f"unknown property or event '{name}'")
+    e.memo = None
     return e
+
+
+cdef object enum_value(object value, object table, str name):
+    if not isinstance(value, str):
+        return int(value)
+    try:
+        return table[value]
+    except KeyError:
+        raise ValueError(f"'{value}' is not a valid value for '{name}'") from None
+
+
+cdef void put_prop(dict props, tuple entry, object value, str name) except *:
+    pid, kind, table = entry
+    props[pid] = (pid, kind, enum_value(value, table, name) if kind == K_ENUM else value)
+
+
+cdef void put_short(dict props, tuple ids, object value) except *:
+    values = value if isinstance(value, tuple) else (value,) * len(ids)
+    if len(values) != len(ids):
+        raise ValueError(f"expected {len(ids)} values, got {len(values)}")
+    for pid, v in zip(ids, values):
+        props[pid] = (pid, K_F32, v)
+
+
+cdef void put_a11y(dict props, A11y value) except *:
+    for name, v in value.fields.items():
+        if v is not None:
+            put_prop(props, A11Y_FIELDS[name], v, name)
+
+
+cdef bint put_model(El e, Spec spec, str name, object value) except -1:
+    if name == "items" and spec.model in ("strings", "tabs", "selector", "tree"):
+        e.model = (spec.model, tuple(value))
+        return True
+    if name == "names" and spec.model == "names":
+        e.model = ("strings", tuple(value))
+        return True
+    return False
+
+
+cdef void put_virtual(El e, dict props, Items value) except *:
+    e.items = (value.count, value.item)
+    props[XTK_PROP_ITEM_COUNT] = (XTK_PROP_ITEM_COUNT, K_I32, min(int(value.count), 2147483647))
+
+
+cdef void put_groups(El e, dict props, object value) except *:
+    counts, header = value
+    counts = tuple(max(int(n), 0) for n in counts)
+    e.groups = (counts, header)
+    props[XTK_PROP_GROUPS] = (XTK_PROP_GROUPS, K_BYTES, struct.pack("<%di" % len(counts), *counts))
+
+
+cdef void put_kw(El e, Spec spec, dict props, str name, object value) except *:
+    if name == "key":
+        e.key = value
+    elif name == "focus":
+        e.focus = value
+    elif name == "virtual" and spec.virtual:
+        put_virtual(e, props, value)
+    elif name == "groups" and spec.virtual:
+        put_groups(e, props, value)
+    elif put_model(e, spec, name, value):
+        pass
+    elif name in spec.props:
+        put_prop(props, spec.props[name], value, name)
+    elif name in spec.events:
+        event, payload = spec.events[name]
+        e.handlers[event] = (payload, value)
+    elif name in spec.shorthands:
+        put_short(props, spec.shorthands[name], value)
+    elif name == "a11y" and spec.a11y:
+        put_a11y(props, value)
+    else:
+        raise TypeError(f"unknown property or event '{name}'")
+
+
+cdef dict nav_model(El e, dict kw):
+    kw = dict(kw)
+    nav = (kw.pop("items", None), kw.pop("titlebar", None), kw.pop("title", None))
+    if nav != (None, None, None):
+        e.model = ("nav", (tuple(nav[0] or ()), int(nav[1] or 0), nav[2]))
+    return kw
+
+
+def el(Spec spec, tuple children, dict kw):
+    cdef El e = blank(spec.ty)
+    cdef dict props = {}
+    for pid, kind, value in spec.preset:
+        props[pid] = (pid, kind, value)
+    if spec.primary is not None and children and isinstance(children[0], str):
+        pid, kind = spec.primary
+        props[pid] = (pid, kind, children[0])
+        children = children[1:]
+    e.kids = [kid for kid in children if kid is not None]
+    if spec.model == "nav":
+        kw = nav_model(e, kw)
+    for name, value in kw.items():
+        if value is not None:
+            put_kw(e, spec, props, name, value)
+    e.props = list(props.values())
+    return e
+
+
+def memo(key, revision, build):
+    cdef El e = blank(0)
+    e.memo = (key, revision, build)
+    return e
+
+
+def static(key, build):
+    return memo(key, None, build)
+
+
+cdef object lift_handler(object f, int payload, object value):
+    if payload == P_NONE or not callable(value):
+        return f(value)
+    return lambda *args: f(value(*args))
+
+
+def map_msg(f, El e):
+    cdef El out = blank(e.ty)
+    out.key = e.key
+    out.props = e.props
+    out.focus = e.focus
+    out.model = e.model
+    out.handlers = {event: (payload, lift_handler(f, payload, value)) for event, (payload, value) in e.handlers.items()}
+    out.kids = [map_msg(f, kid) for kid in e.kids]
+    if e.items is not None:
+        count, item = e.items
+        out.items = (count, lambda i: map_msg(f, item(i)))
+    if e.groups is not None:
+        counts, header = e.groups
+        out.groups = (counts, lambda g: map_msg(f, header(g)))
+    if e.memo is not None:
+        key, revision, build = e.memo
+        out.memo = (key, revision, lambda: map_msg(f, build()))
+    return out
 
 
 cdef XtkNodeRef existing(XtkCtrl ctrl) noexcept:
@@ -179,6 +326,12 @@ cdef XtkValue c_value(int kind, object v, list keep) except *:
     elif kind == K_RESOURCE:
         out.kind = XTK_VALUE_RESOURCE
         out.u.resource = int(v)
+    elif kind == K_BYTES:
+        raw = bytes(v)
+        keep.append(raw)
+        out.kind = XTK_VALUE_BYTES
+        out.u.bytes.data = <unsigned char *>raw
+        out.u.bytes.len = len(raw)
     else:
         raw = str(v).encode("utf-8")
         keep.append(raw)
@@ -195,6 +348,8 @@ cdef object reset_value(int kind, uint32_t pid):
         return pid == XTK_PROP_ENABLED
     if kind == K_STRING:
         return ""
+    if kind == K_BYTES:
+        return b""
     return 0
 
 
@@ -239,6 +394,13 @@ cdef tuple payload_args(const XtkEventPayload *p):
     return ()
 
 
+cdef class Sub:
+    cdef uint32_t event
+    cdef bint pending
+    cdef XtkSubRef token
+    cdef XtkSubId id
+
+
 cdef class Node:
     cdef Runtime rt
     cdef XtkCtrl ctrl
@@ -254,9 +416,23 @@ cdef class Node:
     cdef uint32_t user_events
     cdef object focus
     cdef object model
+    cdef object memo_key
+    cdef object memo_rev
+    cdef Node owner
 
     cdef XtkNodeRef target(self):
         return local_ref(<XtkLocalId>self.local) if self.local >= 0 else existing(self.ctrl)
+
+
+STALE = object()
+MEMO = object()
+
+
+cdef void stale(Node node):
+    while node is not None:
+        if node.memo_key is not None:
+            node.memo_rev = STALE
+        node = node.owner
 
 
 cdef uint32_t trampoline(void *arg, const XtkEvent *ev) noexcept with gil:
@@ -264,6 +440,7 @@ cdef uint32_t trampoline(void *arg, const XtkEvent *ev) noexcept with gil:
     try:
         if ev.id == XTK_EVENT_REALIZE:
             node.window = (ev.payload.u.window.first, ev.payload.u.window.last, ev.payload.u.window.lanes)
+            stale(node)
             node.rt.dirty = True
             node.rt.wake()
             return XTK_EVENT_HANDLED
@@ -275,7 +452,7 @@ cdef uint32_t trampoline(void *arg, const XtkEvent *ev) noexcept with gil:
         if hook is None:
             return XTK_EVENT_CONTINUE
         payload, handler = hook
-        msg = handler(*payload_args(&ev.payload)) if callable(handler) else handler
+        msg = handler(*payload_args(&ev.payload)) if payload != P_NONE and callable(handler) else handler
         node.rt.queue.append(msg)
         node.rt.wake()
         return XTK_EVENT_HANDLED
@@ -363,11 +540,44 @@ cdef bint set_nav(XtkTxn *txn, XtkNodeRef target, tuple model) except *:
         memset(&desc, 0, sizeof(desc))
         desc.items = arr
         desc.nitem = n
-        desc.window_title_bar = XTK_NAV_TITLE_BAR_TALL if titlebar == XTK_NAV_TITLE_BAR_TALL else bool(titlebar)
+        desc.window_title_bar = int(titlebar or 0)
         desc.app_title = cstr(title, keep)
         return xtk_txn_setnav(txn, target, &desc)
     finally:
         PyMem_Free(arr)
+
+
+cdef XtkTreeNodeDesc *tree_nodes(object nodes, list keep, list owned) except NULL:
+    cdef Py_ssize_t n = len(nodes)
+    cdef XtkTreeNodeDesc *arr = <XtkTreeNodeDesc *>PyMem_Malloc(max(n, 1) * sizeof(XtkTreeNodeDesc))
+    if arr == NULL:
+        raise MemoryError()
+    memset(arr, 0, max(n, 1) * sizeof(XtkTreeNodeDesc))
+    owned.append(<size_t>arr)
+    for i, node in enumerate(nodes):
+        arr[i].text = cstr(node.text, keep)
+        arr[i].icon = cstr(node.icon, keep)
+        arr[i].expanded = bool(node.expanded)
+        arr[i].disabled = bool(node.disabled)
+        arr[i].checked = bool(node.checked)
+        kids = node.children
+        arr[i].child_count = len(kids)
+        arr[i].children = tree_nodes(kids, keep, owned) if kids else NULL
+    return arr
+
+
+cdef bint set_tree(XtkTxn *txn, XtkNodeRef target, tuple roots) except *:
+    cdef list keep = []
+    cdef list owned = []
+    cdef XtkTreeDesc desc
+    memset(&desc, 0, sizeof(desc))
+    try:
+        desc.roots = tree_nodes(roots, keep, owned)
+        desc.nroot = len(roots)
+        return xtk_txn_settree(txn, target, &desc)
+    finally:
+        for address in owned:
+            PyMem_Free(<void *><size_t>address)
 
 
 cdef void set_model(XtkTxn *txn, XtkNodeRef target, object model) except *:
@@ -378,6 +588,8 @@ cdef void set_model(XtkTxn *txn, XtkNodeRef target, object model) except *:
         ok = set_tabs(txn, target, value)
     elif kind == "selector":
         ok = set_selector(txn, target, value)
+    elif kind == "tree":
+        ok = set_tree(txn, target, value)
     else:
         ok = set_nav(txn, target, value)
     if not ok:
@@ -389,16 +601,57 @@ cdef object empty_model(object model):
     return (kind, ((), False, None) if kind == "nav" else ())
 
 
+cdef bint has_sub(Node node, uint32_t event):
+    cdef Sub sub
+    for sub in node.subs:
+        if sub.event == event:
+            return True
+    return False
+
+
+cdef tuple prop_of(list props, uint32_t pid):
+    cdef tuple p
+    for p in props:
+        if p[0] == pid:
+            return p
+    return None
+
+
+def group_row(counts, row):
+    item = 0
+    for g, size in enumerate(counts):
+        if row == 0:
+            return g, -1
+        if row <= size:
+            return g, item + row - 1
+        row -= 1 + size
+        item += size
+    return -1, row + item
+
+
 cdef class Recon:
     cdef Runtime rt
     cdef XtkTxn *txn
     cdef list graveyard
     cdef Node focus
+    cdef Node owner
+    cdef object memo_pending
 
-    cdef void realize(self, El e, object window) except *:
+    cdef void claim(self, Node node):
+        node.owner = self.owner
+        if self.memo_pending is not None:
+            node.memo_key, node.memo_rev = self.memo_pending
+            self.memo_pending = None
+
+    cdef El realize(self, El e, object window):
         if e.items is None:
-            return
+            return e
         count, item = e.items
+        groups = e.groups
+        total = count
+        if groups is not None:
+            total = sum(groups[0])
+            count = total + len(groups[0])
         height = 600.0
         item_h = 40.0
         for pid, kind, value in e.props:
@@ -411,39 +664,68 @@ cdef class Recon:
             span = last - first
             last = count - 1
             first = max(last - span, 0)
-            first -= first % max(lanes, 1)
+            if groups is None:
+                first -= first % max(lanes, 1)
         first = max(first, 0)
-        e.props.append((XTK_PROP_REALIZED_FIRST, K_I32, first))
+        cdef El out = blank(e.ty)
+        out.key = e.key
+        out.handlers = e.handlers
+        out.items = e.items
+        out.groups = groups
+        out.focus = e.focus
+        out.model = e.model
+        out.props = [p for p in e.props if p[0] != XTK_PROP_REALIZED_FIRST and (groups is None or p[0] != XTK_PROP_ITEM_COUNT)]
+        if groups is not None:
+            out.props.append((XTK_PROP_ITEM_COUNT, K_I32, min(int(total), 2147483647)))
+        out.props.append((XTK_PROP_REALIZED_FIRST, K_I32, first))
+        out.kids = list(e.kids)
         span = max(last - first + 1, 1)
+        if groups is None:
+            for i in range(first, last + 1):
+                out.kids.append(self.item_row(item, i, i, span))
+            return out
+        counts, header = groups
+        group, at = group_row(counts, first)
+        if at >= 0:
+            out.kids.append(self.header_row(header, group))
         for i in range(first, last + 1):
-            row = El.__new__(El)
-            row.ty = XTK_CTRL_LISTITEM
-            row.key = i % span
-            row.props = []
-            row.handlers = {}
-            row.kids = [item(i)]
-            row.items = None
-            row.focus = None
-            row.model = None
-            e.kids.append(row)
+            group, at = group_row(counts, i)
+            out.kids.append(self.header_row(header, group) if at < 0 else self.item_row(item, i, at, span))
+        return out
+
+    cdef El item_row(self, object item, int row_index, int item_index, int span):
+        cdef El row = blank(XTK_CTRL_LISTITEM)
+        row.key = row_index % span
+        row.kids = [item(item_index)]
+        return row
+
+    cdef El header_row(self, object header, int group):
+        cdef El head = blank(XTK_CTRL_GROUPHEADER)
+        head.key = ("group", group)
+        head.kids = [header(group)]
+        return head
 
     cdef void subscribe(self, Node node, uint32_t event) except *:
         cdef XtkSubRef token = xtk_txn_on(self.txn, node.target(), event, XTK_EVENT_PHASE_MASK_TARGET,
                                           trampoline, <void *>node)
         if token == 0xFFFFFFFFu:
             raise RuntimeError(f"subscribe event {event} failed")
-        node.subs.append([event, True, token, 0])
+        cdef Sub sub = Sub.__new__(Sub)
+        sub.event = event
+        sub.pending = True
+        sub.token = token
+        sub.id = 0
+        node.subs.append(sub)
 
     cdef void subscribe_all(self, Node node, El e) except *:
-        have = {s[0] for s in node.subs}
         for event in e.handlers:
-            if event not in have:
+            if not has_sub(node, event):
                 self.subscribe(node, event)
-        if e.items is not None and XTK_EVENT_REALIZE not in have:
+        if e.items is not None and not has_sub(node, XTK_EVENT_REALIZE):
             self.subscribe(node, XTK_EVENT_REALIZE)
 
     cdef Node create(self, El e, XtkNodeRef parent, XtkNodeRef before):
-        self.realize(e, None)
+        e = self.realize(e, None)
         cdef list keep = []
         cdef Py_ssize_t n = len(e.props)
         cdef XtkPropPatch *patches = <XtkPropPatch *>PyMem_Malloc(max(n, 1) * sizeof(XtkPropPatch))
@@ -467,7 +749,7 @@ cdef class Recon:
         node.local = local
         node.ty = e.ty
         node.key = e.key
-        node.props = list(e.props)
+        node.props = e.props
         node.handlers = e.handlers
         node.subs = []
         node.kids = []
@@ -480,13 +762,22 @@ cdef class Recon:
         if e.model is not None:
             set_model(self.txn, local_ref(local), e.model)
         self.subscribe_all(node, e)
+        node.memo_key = None
+        node.memo_rev = None
+        self.claim(node)
+        saved = self.owner
+        if node.memo_key is not None:
+            self.owner = node
         for kid in e.kids:
-            node.kids.append(self.create(kid, local_ref(local), no_ref()))
+            node.kids.append(self.place([], None, <El>kid, local_ref(local), no_ref(), []))
+        self.owner = saved
         return node
 
-    cdef set forced(self, Node node):
+    cdef object forced(self, Node node):
         cdef XtkPropertyId out[XTK_MIRROR_MAX]
         cdef uint32_t n
+        if node.user_events == 0:
+            return ()
         ids = set()
         for event in range(1, 32):
             if node.user_events & (1u << event):
@@ -506,81 +797,108 @@ cdef class Recon:
         zero.source = 0
         zero.revision = 0
         forced = self.forced(node)
-        old = {pid: value for pid, kind, value in node.props}
+        cdef list old = node.props
+        cdef tuple prev
         for pid, kind, value in e.props:
-            if pid in old and same(old[pid], value) and pid not in forced:
+            prev = prop_of(old, pid)
+            if prev is not None and same(prev[2], value) and pid not in forced:
                 continue
             self.set_prop(node.ctrl, pid, kind, value, node.echo)
-        now = {pid for pid, kind, value in e.props}
-        for pid, kind, value in node.props:
-            if pid not in now:
+        for pid, kind, value in old:
+            if prop_of(e.props, pid) is None:
                 self.set_prop(node.ctrl, pid, kind, reset_value(kind, pid), zero)
 
     cdef void diff_subs(self, Node node, El e) except *:
+        cdef Sub sub
         kept = []
         for sub in node.subs:
-            event = sub[0]
-            wanted = event in e.handlers or (event == XTK_EVENT_REALIZE and e.items is not None)
+            wanted = sub.event in e.handlers or (sub.event == XTK_EVENT_REALIZE and e.items is not None)
             if wanted:
                 kept.append(sub)
-            elif not sub[1]:
-                xtk_txn_off(self.txn, sub[3])
+            elif not sub.pending:
+                xtk_txn_off(self.txn, sub.id)
         node.subs = kept
         self.subscribe_all(node, e)
 
     cdef void update(self, Node node, El e) except *:
-        self.realize(e, node.window)
+        self.claim(node)
+        e = self.realize(e, node.window)
         self.diff_props(node, e)
         if not same(node.model, e.model):
             set_model(self.txn, existing(node.ctrl), e.model if e.model is not None else empty_model(node.model))
         node.model = e.model
         node.handlers = e.handlers
         self.diff_subs(node, e)
-        node.props = list(e.props)
+        node.props = e.props
         node.key = e.key
         if wants_focus(e.focus) and not same(node.focus, e.focus):
             self.focus = node
         node.focus = e.focus
+        saved = self.owner
+        if node.memo_key is not None:
+            self.owner = node
         node.kids = self.reconcile_kids(node.kids, e.kids, existing(node.ctrl))
+        self.owner = saved
 
     cdef list match(self, list old, list new):
+        cdef Node n
+        cdef El e
         keyed = {}
+        unkeyed = []
         for j, n in enumerate(old):
-            if (<Node>n).key is not None:
-                keyed[((<Node>n).key, (<Node>n).ty)] = j
-        unkeyed = [j for j, n in enumerate(old) if (<Node>n).key is None]
+            if n.memo_key is not None:
+                keyed[(MEMO, n.memo_key)] = j
+            elif n.key is not None:
+                keyed[(n.key, n.ty)] = j
+            else:
+                unkeyed.append(j)
         cursor = 0
         out = []
         for e in new:
-            if (<El>e).key is not None:
-                out.append(keyed.pop(((<El>e).key, (<El>e).ty), None))
-                continue
-            if cursor < len(unkeyed) and (<Node>old[unkeyed[cursor]]).ty == (<El>e).ty:
-                out.append(unkeyed[cursor])
+            if e.memo is not None:
+                out.append(keyed.pop((MEMO, e.memo[0]), None))
+            elif e.key is not None:
+                out.append(keyed.pop((e.key, e.ty), None))
             else:
-                out.append(None)
-            cursor += 1
+                hit = cursor < len(unkeyed) and (<Node>old[unkeyed[cursor]]).ty == e.ty
+                out.append(unkeyed[cursor] if hit else None)
+                cursor += 1
         return out
+
+    cdef Node adopt(self, Node prev, object oi, El e, XtkNodeRef parent, XtkNodeRef before, list taken):
+        if prev is not None and prev.ty == e.ty:
+            taken[oi] = True
+            self.update(prev, e)
+            return prev
+        return self.create(e, parent, before)
+
+    cdef Node place(self, list old, object oi, El e, XtkNodeRef parent, XtkNodeRef before, list taken):
+        cdef Node prev = <Node>old[oi] if oi is not None else None
+        if e.memo is None:
+            return self.adopt(prev, oi, e, parent, before, taken)
+        key, revision, build = e.memo
+        if prev is not None and same(prev.memo_rev, revision):
+            taken[oi] = True
+            prev.owner = self.owner
+            return prev
+        built = build()
+        while (<El>built).memo is not None:
+            built = (<El>built).memo[2]()
+        self.memo_pending = (key, revision)
+        return self.adopt(prev, oi, built, parent, before, taken)
 
     cdef list reconcile_kids(self, list old, list new, XtkNodeRef parent):
         assign = self.match(old, new)
+        stay = stays(assign)
         taken = [False] * len(old)
         out = [None] * len(new)
         cdef XtkNodeRef next_ref = no_ref()
         cdef Node node
-        min_after = len(old) + 1
         for i in range(len(new) - 1, -1, -1):
             oi = assign[i]
-            if oi is not None:
-                taken[oi] = True
-                node = <Node>old[oi]
-                self.update(node, new[i])
-                if oi < min_after:
-                    min_after = oi
-                else:
-                    xtk_txn_move(self.txn, parent, node.target(), next_ref)
-            else:
-                node = self.create(new[i], parent, next_ref)
+            node = self.place(old, oi, <El>new[i], parent, next_ref, taken)
+            if oi is not None and taken[oi] and not stay[i]:
+                xtk_txn_move(self.txn, parent, node.target(), next_ref)
             next_ref = node.target()
             out[i] = node
         for j, n in enumerate(old):
@@ -590,14 +908,38 @@ cdef class Recon:
         return out
 
 
+cdef list stays(list assign):
+    tails = []
+    tail_vals = []
+    prev = [-1] * len(assign)
+    for i, oi in enumerate(assign):
+        if oi is None:
+            continue
+        pos = bisect_left(tail_vals, oi)
+        prev[i] = tails[pos - 1] if pos > 0 else -1
+        if pos == len(tails):
+            tails.append(i)
+            tail_vals.append(oi)
+        else:
+            tails[pos] = i
+            tail_vals[pos] = oi
+    keep = [False] * len(assign)
+    cur = tails[len(tails) - 1] if tails else -1
+    while cur >= 0:
+        keep[cur] = True
+        cur = prev[cur]
+    return keep
+
+
 cdef void resolve(Node node, XtkBatchResult *result):
     if node.local >= 0:
         node.ctrl = result.controls[node.local].control
         node.local = -1
+    cdef Sub sub
     for sub in node.subs:
-        if sub[1]:
-            sub[3] = result.subscriptions[<uint32_t>sub[2]].id
-            sub[1] = False
+        if sub.pending:
+            sub.id = result.subscriptions[sub.token].id
+            sub.pending = False
     for kid in node.kids:
         resolve(<Node>kid, result)
 
@@ -609,6 +951,7 @@ cdef class Runtime:
     cdef public list queue
     cdef public list calls
     cdef public bint dirty
+    cdef public dict regions
     cdef FluxApp *flux
     cdef XtkScene scene
     cdef XtkCtrl root
@@ -621,10 +964,11 @@ cdef class Runtime:
     cdef void frame(self) except *:
         drained = False
         while self.queue:
-            msg = self.queue.pop(0)
-            result = self.update_fn(self.model, msg)
-            if result is not None:
-                self.model = result
+            batch, self.queue = self.queue, []
+            for msg in batch:
+                result = self.update_fn(self.model, msg)
+                if result is not None:
+                    self.model = result
             drained = True
         if not drained and not self.dirty and self.tree is not None:
             return
@@ -642,6 +986,8 @@ cdef class Runtime:
         recon.txn = &txn
         recon.graveyard = []
         recon.focus = None
+        recon.owner = None
+        recon.memo_pending = None
         try:
             old = [self.tree] if self.tree is not None else []
             nodes = recon.reconcile_kids(old, [top], existing(self.root))
@@ -670,6 +1016,81 @@ def _set_hot_reloading(flag):
 
 cdef void wake_cb(void *ctx) noexcept nogil:
     flux_app_redraw(<FluxApp *>ctx)
+
+
+def image_source(str path):
+    return flux_image_respath(path.encode("utf-8"))
+
+
+def animations_enabled():
+    return flux_animations_enabled()
+
+
+def set_animations(int mode):
+    flux_set_animations_override(mode)
+
+
+cdef El put_extra(El e, uint32_t pid, int kind, object value):
+    e.props = [p for p in e.props if p[0] != pid]
+    e.props.append((pid, kind, value))
+    return e
+
+
+def styled(El e, *, bg=None, border=None, radius=None, border_w=None, opacity=None, tx=None, ty=None, sx=None, sy=None, rot=None):
+    for pid, kind, value in (
+        (XTK_PROP_STYLE_BG, K_COLOR, bg), (XTK_PROP_STYLE_BORDER, K_COLOR, border),
+        (XTK_PROP_STYLE_RADIUS, K_F32, radius), (XTK_PROP_STYLE_BORDER_W, K_F32, border_w),
+        (XTK_PROP_STYLE_OPACITY, K_F32, opacity), (XTK_PROP_STYLE_TX, K_F32, tx),
+        (XTK_PROP_STYLE_TY, K_F32, ty), (XTK_PROP_STYLE_SX, K_F32, sx),
+        (XTK_PROP_STYLE_SY, K_F32, sy), (XTK_PROP_STYLE_ROTATION, K_F32, rot),
+    ):
+        if value is not None:
+            put_extra(e, pid, kind, value)
+    return e
+
+
+def motion(El e, *, implicit_mask=0, opacity_dur=0.0, transform_dur=0.0, brush_dur=0.0, enter_exit=None):
+    put_extra(e, XTK_PROP_MOTION_IMPLICIT, K_BYTES,
+              struct.pack("<Ifff", int(implicit_mask), opacity_dur, transform_dur, brush_dur))
+    if enter_exit is not None:
+        put_extra(e, XTK_PROP_MOTION_ENTER_EXIT, K_ENUM, int(enter_exit))
+    return e
+
+
+def connected(El e, str key, kind):
+    put_extra(e, XTK_PROP_CONNECTED_CONFIG, K_BYTES, struct.pack("<IIfff", int(kind), 1, 0.0, 0.0, 0.0))
+    return put_extra(e, XTK_PROP_CONNECTED_KEY, K_STRING, key)
+
+
+def connected_coord(El e, str key):
+    return put_extra(e, XTK_PROP_CONNECTED_COORD, K_STRING, key)
+
+
+def set_backdrop(backdrop):
+    cdef Runtime rt = running
+    if rt is None or rt.flux == NULL:
+        return False
+    flux_window_setbackdrop(flux_app_window(rt.flux), int(backdrop))
+    return True
+
+
+def nav_transition(int prev, int next, mode):
+    return xtk_nav_recommended_transition(prev, next, int(mode))
+
+
+def region(key, build):
+    cdef Runtime rt = running
+    return memo(key, ("region", rt.regions.get(key, 0) if rt is not None else 0), build)
+
+
+def invalidate(key):
+    cdef Runtime rt = running
+    if rt is None or rt.flux == NULL:
+        return False
+    rt.regions[key] = rt.regions.get(key, 0) + 1
+    rt.dirty = True
+    flux_app_invoke(rt.flux, wake_cb, <void *>rt.flux)
+    return True
 
 
 def post(msg):
@@ -761,6 +1182,7 @@ def run(model, update, view, *, title="xenthon", width=960, height=640, theme=Th
     rt.view_fn = view
     rt.queue = []
     rt.calls = []
+    rt.regions = {}
     rt.dirty = True
     rt.tree = None
     rt.scene = xtk_scene_fromhost(host)

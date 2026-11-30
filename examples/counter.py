@@ -26,16 +26,16 @@ def update(model: Model, msg: Msg) -> Model:
 
 
 def view(model: Model) -> xtk.El:
-    return xtk.container(
-        xtk.text(text="Counter", fontsize=28, fontweight=xtk.FontWeight.SEMI_BOLD),
-        xtk.text(text=f"Value: {model.n}", fontsize=20),
-        xtk.container(
-            xtk.button(text="−", w=48, on_invoke=Msg.DEC),
-            xtk.button(text="+", w=48, style=xtk.ButtonStyle.ACCENT, on_invoke=Msg.INC),
-            xtk.button(text="Reset", style=xtk.ButtonStyle.SUBTLE, on_invoke=Msg.RESET),
-            dir=xtk.StackDirection.ROW, gap=8, items=xtk.FlexAlign.CENTER,
+    return xtk.column(
+        xtk.text("Counter", fontsize=28, fontweight="semi_bold"),
+        xtk.text(f"Value: {model.n}", fontsize=20),
+        xtk.row(
+            xtk.button("−", w=48, on_invoke=Msg.DEC),
+            xtk.button("+", w=48, style="accent", on_invoke=Msg.INC),
+            xtk.button("Reset", style="subtle", on_invoke=Msg.RESET),
+            gap=8, items="center",
         ),
-        dir=xtk.StackDirection.COLUMN, grow=1, gap=16, pl=32, pt=32, pr=32, pb=32, items=xtk.FlexAlign.START,
+        grow=1, gap=16, p=32, items="start",
     )
 
 

@@ -49,17 +49,17 @@ def update(model: Model, msg) -> Model:
 
 def view(model: Model) -> xtk.El:
     status = "Checking on a worker thread…" if model.busy else "Type a word and press Enter."
-    return xtk.container(
-        xtk.text(text="Focus and post", fontsize=28, fontweight=xtk.FontWeight.SEMI_BOLD),
-        xtk.text(text=status),
-        xtk.container(
+    return xtk.column(
+        xtk.text("Focus and post", fontsize=28, fontweight="semi_bold"),
+        xtk.text(status),
+        xtk.row(
             xtk.suggest(key="input", text=model.text, w=280, enabled=not model.busy, focus=model.round,
                         on_change=Edit, on_query=lambda text, index: Submit(text)),
             xtk.progressring(w=20, h=20) if model.busy else None,
-            dir=xtk.StackDirection.ROW, gap=12, items=xtk.FlexAlign.CENTER,
+            gap=12, items="center",
         ),
-        *(xtk.text(text=line, fontsize=13) for line in model.results[:8]),
-        dir=xtk.StackDirection.COLUMN, grow=1, gap=12, pl=32, pt=32, pr=32, pb=32, items=xtk.FlexAlign.START,
+        *(xtk.text(line, fontsize=13) for line in model.results[:8]),
+        grow=1, gap=12, p=32, items="start",
     )
 
 

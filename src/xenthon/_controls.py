@@ -1,5 +1,30 @@
+from typing import NamedTuple
+
 from ._reconcile import el as _el
-from ._reconcile import SPEC_CONTAINER, SPEC_TEXT, SPEC_BUTTON, SPEC_TOGGLE, SPEC_CHECKBOX, SPEC_RADIO, SPEC_SWITCH, SPEC_SLIDER, SPEC_TEXTBOX, SPEC_SCROLL, SPEC_IMAGE, SPEC_PROGRESS, SPEC_LIST, SPEC_TAB, SPEC_CARD, SPEC_DIVIDER, SPEC_CANVAS, SPEC_PASSWORD, SPEC_NUMBER, SPEC_LINK, SPEC_REPEAT, SPEC_PROGRESSRING, SPEC_BADGE, SPEC_TOOLTIP, SPEC_FLYOUT, SPEC_MENUFLY, SPEC_DROPDOWN, SPEC_SPLIT, SPEC_COMBO, SPEC_EXPANDER, SPEC_EXPHEAD, SPEC_EXPBODY, SPEC_INFOBAR, SPEC_DIALOG, SPEC_DIALOGBODY, SPEC_MENUBAR, SPEC_MENUITEM, SPEC_NAV, SPEC_NAVITEM, SPEC_TABS, SPEC_TABITEM, SPEC_LISTITEM, SPEC_LISTBOX, SPEC_GRIDVIEW, SPEC_REPEATER, SPEC_ITEMSVIEW, SPEC_FLIP, SPEC_PIPS, SPEC_SUGGEST, SPEC_TOGGLESPLIT, SPEC_RADIOGROUP, SPEC_RATING, SPEC_SELECTOR, SPEC_SELECTORITEM, SPEC_BREADCRUMB, SPEC_CRUMB, SPEC_TEACHTIP, SPEC_TREE, SPEC_TREEITEM, SPEC_REFRESH, SPEC_AVATAR, SPEC_PAGER, SPEC_SPLITVIEW, SPEC_SPLITPANE, SPEC_SPLITBODY, SPEC_TITLEBAR, SPEC_SCROLLBAR, SPEC_LOOPING, SPEC_DATEPICKER, SPEC_TIMEPICKER, SPEC_CALENDAR, SPEC_COLORPICKER, SPEC_COLHEADER, SPEC_COLITEM, SPEC_COMMANDBAR, SPEC_APPBARBUTTON, SPEC_APPBARTOGGLE, SPEC_APPBARSEP, SPEC_GROUPHEADER, SPEC_NAVSLOT, SPEC_FRAME, SPEC_FONTICON
+from ._reconcile import SPEC_CONTAINER, SPEC_TEXT, SPEC_BUTTON, SPEC_TOGGLE, SPEC_CHECKBOX, SPEC_RADIO, SPEC_TOGGLESWITCH, SPEC_SLIDER, SPEC_TEXTBOX, SPEC_SCROLL, SPEC_IMAGE, SPEC_PROGRESS, SPEC_LIST, SPEC_TAB, SPEC_CARD, SPEC_DIVIDER, SPEC_CANVAS, SPEC_PASSWORD, SPEC_NUMBER, SPEC_LINK, SPEC_REPEAT, SPEC_PROGRESSRING, SPEC_BADGE, SPEC_TOOLTIP, SPEC_FLYOUT, SPEC_MENUFLY, SPEC_DROPDOWN, SPEC_SPLIT, SPEC_COMBO, SPEC_EXPANDER, SPEC_EXPHEAD, SPEC_EXPBODY, SPEC_INFOBAR, SPEC_DIALOG, SPEC_DIALOGBODY, SPEC_MENUBAR, SPEC_MENUITEM, SPEC_NAV, SPEC_NAVITEM, SPEC_TABS, SPEC_TABITEM, SPEC_LISTITEM, SPEC_LISTBOX, SPEC_GRIDVIEW, SPEC_REPEATER, SPEC_ITEMSVIEW, SPEC_FLIP, SPEC_PIPS, SPEC_SUGGEST, SPEC_TOGGLESPLIT, SPEC_RADIOGROUP, SPEC_RATING, SPEC_SELECTOR, SPEC_SELECTORITEM, SPEC_BREADCRUMB, SPEC_CRUMB, SPEC_TEACHTIP, SPEC_TREE, SPEC_TREEITEM, SPEC_REFRESH, SPEC_AVATAR, SPEC_PAGER, SPEC_SPLITVIEW, SPEC_SPLITPANE, SPEC_SPLITBODY, SPEC_TITLEBAR, SPEC_SCROLLBAR, SPEC_LOOPING, SPEC_DATEPICKER, SPEC_TIMEPICKER, SPEC_CALENDAR, SPEC_COLORPICKER, SPEC_COLHEADER, SPEC_COLITEM, SPEC_COMMANDBAR, SPEC_APPBARBUTTON, SPEC_APPBARTOGGLE, SPEC_APPBARSEP, SPEC_GROUPHEADER, SPEC_NAVSLOT, SPEC_FRAME, SPEC_FONTICON, SPEC_ROW, SPEC_COLUMN, SPEC_ICONBUTTON, SPEC_ICONTOGGLE, SPEC_ICONAPPBARBUTTON, SPEC_ICONAPPBARTOGGLE
+
+
+class TreeNode(NamedTuple):
+    text: str
+    icon: str | None = None
+    expanded: bool = False
+    disabled: bool = False
+    checked: bool = False
+    children: tuple = ()
+
+
+sep = object()
+
+
+def _menu(entries):
+    items = []
+    for entry in entries:
+        if entry is sep:
+            items.append(menuitem())
+        else:
+            entry = dict(entry)
+            items.append(menuitem(entry.pop("label"), **entry))
+    return menufly(*items)
 
 
 def container(*children, **kw):
@@ -26,8 +51,8 @@ def radio(*children, **kw):
     return _el(SPEC_RADIO, children, kw)
 
 
-def switch(*children, **kw):
-    return _el(SPEC_SWITCH, children, kw)
+def toggleswitch(*children, **kw):
+    return _el(SPEC_TOGGLESWITCH, children, kw)
 
 
 def slider(*children, **kw):
@@ -106,12 +131,14 @@ def menufly(*children, **kw):
     return _el(SPEC_MENUFLY, children, kw)
 
 
-def dropdown(*children, **kw):
-    return _el(SPEC_DROPDOWN, children, kw)
+def dropdown(*children, menu=None, **kw):
+    kids = children + ((_menu(menu),) if menu else ())
+    return _el(SPEC_DROPDOWN, kids, kw)
 
 
-def split(*children, **kw):
-    return _el(SPEC_SPLIT, children, kw)
+def split(*children, menu=None, **kw):
+    kids = children + ((_menu(menu),) if menu else ())
+    return _el(SPEC_SPLIT, kids, kw)
 
 
 def combo(*children, **kw):
@@ -198,12 +225,14 @@ def suggest(*children, **kw):
     return _el(SPEC_SUGGEST, children, kw)
 
 
-def togglesplit(*children, **kw):
-    return _el(SPEC_TOGGLESPLIT, children, kw)
+def togglesplit(*children, menu=None, **kw):
+    kids = children + ((_menu(menu),) if menu else ())
+    return _el(SPEC_TOGGLESPLIT, kids, kw)
 
 
-def radiogroup(*children, **kw):
-    return _el(SPEC_RADIOGROUP, children, kw)
+def radiogroup(*children, header=None, items=None, **kw):
+    kids = ([text(header)] if header else []) + [radio(label) for label in items or ()]
+    return _el(SPEC_RADIOGROUP, tuple(kids) + children, kw)
 
 
 def rating(*children, **kw):
@@ -328,3 +357,27 @@ def frame(*children, **kw):
 
 def fonticon(*children, **kw):
     return _el(SPEC_FONTICON, children, kw)
+
+
+def row(*children, **kw):
+    return _el(SPEC_ROW, children, kw)
+
+
+def column(*children, **kw):
+    return _el(SPEC_COLUMN, children, kw)
+
+
+def iconbutton(*children, **kw):
+    return _el(SPEC_ICONBUTTON, children, kw)
+
+
+def icontoggle(*children, **kw):
+    return _el(SPEC_ICONTOGGLE, children, kw)
+
+
+def iconappbarbutton(*children, **kw):
+    return _el(SPEC_ICONAPPBARBUTTON, children, kw)
+
+
+def iconappbartoggle(*children, **kw):
+    return _el(SPEC_ICONAPPBARTOGGLE, children, kw)
