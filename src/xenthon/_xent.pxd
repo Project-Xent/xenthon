@@ -92,6 +92,10 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         int32_t from_ "from"
         int32_t to
 
+    ctypedef struct XtkPayloadKey:
+        uint32_t code
+        uint32_t mods
+
     ctypedef union XtkEventPayloadU:
         bint b
         int32_t i32
@@ -105,6 +109,7 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         XtkPayloadWindow window
         XtkPayloadScroll scroll
         XtkPayloadMove move
+        XtkPayloadKey key
 
     ctypedef struct XtkEventPayload:
         int kind
@@ -170,8 +175,11 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         XTK_VALUE_RESOURCE
         XTK_VALUE_BYTES
         XTK_EVENT_PHASE_MASK_TARGET
+        XTK_EVENT_PHASE_MASK_BUBBLE
         XTK_EVENT_CONTINUE
         XTK_EVENT_HANDLED
+        XTK_EVENT_PREVENT_DEFAULT
+        XTK_EVENT_STOP_PROPAGATION
         XTK_EVENT_CAUSE_USER
         XTK_EVENT_PAYLOAD_NONE
         XTK_EVENT_PAYLOAD_BOOL
@@ -186,6 +194,7 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         XTK_EVENT_PAYLOAD_WINDOW
         XTK_EVENT_PAYLOAD_SCROLL
         XTK_EVENT_PAYLOAD_MOVE
+        XTK_EVENT_PAYLOAD_KEY
         XTK_MIRROR_MAX
 
     XtkScene xtk_scene_fromhost(XtkHost *host)
@@ -245,6 +254,7 @@ cdef extern from "xtk/xtk_scene.h" nogil:
 
 cdef extern from "xtk/xtk_catalog.h" nogil:
     uint32_t xtk_catalog_mirrors(XtkCtrlId control, XtkEventId event, XtkPropertyId *out)
+    bint xtk_catalog_tabstop(XtkCtrlId control)
 
 
 cdef extern from "fluxent/flux_app.h" nogil:

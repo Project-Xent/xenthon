@@ -7,7 +7,7 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "src" / "xenthon"
-SOURCES = ["__init__.py", "_controls.py", "_controls.pyi"]
+SOURCES = ["__init__.py", "_controls.py", "_controls.pyi", "_hot.py"]
 PLATFORMS = {"x86_64": "win_amd64", "arm64": "win_arm64"}
 
 

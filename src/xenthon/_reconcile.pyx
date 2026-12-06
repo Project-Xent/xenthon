@@ -40,8 +40,53 @@ P_INDEX_BOOL = XTK_EVENT_PAYLOAD_INDEX_BOOL
 P_RANGE = XTK_EVENT_PAYLOAD_RANGE
 P_SCROLL = XTK_EVENT_PAYLOAD_SCROLL
 P_MOVE = XTK_EVENT_PAYLOAD_MOVE
+P_KEY = XTK_EVENT_PAYLOAD_KEY
 
 include "_ids.pxi"
+
+
+class KeyMod(IntEnum):
+    NONE = XTK_KEY_MOD_NONE
+    SHIFT = XTK_KEY_MOD_SHIFT
+    CTRL = XTK_KEY_MOD_CTRL
+    ALT = XTK_KEY_MOD_ALT
+    META = XTK_KEY_MOD_META
+    REPEAT = XTK_KEY_MOD_REPEAT
+
+
+cdef class KeyEvent:
+    cdef readonly object code
+    cdef readonly uint32_t mods
+    cdef public object handled
+
+    def __init__(self, code, uint32_t mods):
+        self.code = code
+        self.mods = mods
+        self.handled = None
+
+    @property
+    def key(self):
+        return self.code
+
+    @property
+    def ctrl(self):
+        return (self.mods & XTK_KEY_MOD_CTRL) != 0
+
+    @property
+    def shift(self):
+        return (self.mods & XTK_KEY_MOD_SHIFT) != 0
+
+    @property
+    def alt(self):
+        return (self.mods & XTK_KEY_MOD_ALT) != 0
+
+    @property
+    def meta(self):
+        return (self.mods & XTK_KEY_MOD_META) != 0
+
+    @property
+    def repeat(self):
+        return (self.mods & XTK_KEY_MOD_REPEAT) != 0
 
 
 class Theme(IntEnum):
@@ -259,6 +304,11 @@ def static(key, build):
 cdef object lift_handler(object f, int payload, object value):
     if payload == P_NONE or not callable(value):
         return f(value)
+    if payload == P_KEY:
+        def mapped(ev):
+            res = value(ev)
+            return None if res is None else f(res)
+        return mapped
     return lambda *args: f(value(*args))
 
 
@@ -342,11 +392,15 @@ cdef XtkValue c_value(int kind, object v, list keep) except *:
     return out
 
 
-cdef object reset_value(int kind, uint32_t pid):
+cdef object reset_value(int kind, uint32_t pid, uint32_t ty):
     if kind == K_F32 and (pid == XTK_PROP_WIDTH or pid == XTK_PROP_HEIGHT):
         return math.nan
     if kind == K_BOOL:
+        if pid == XTK_PROP_TAB_STOP:
+            return bool(xtk_catalog_tabstop(ty))
         return pid == XTK_PROP_ENABLED
+    if kind == K_I32 and pid == XTK_PROP_TAB_INDEX:
+        return 2147483647
     if kind == K_STRING:
         return ""
     if kind == K_BYTES:
@@ -455,6 +509,22 @@ cdef uint32_t trampoline(void *arg, const XtkEvent *ev) noexcept with gil:
         if hook is None:
             return XTK_EVENT_CONTINUE
         payload, handler = hook
+        if payload == P_KEY:
+            code = ev.payload.u.key.code
+            mods = ev.payload.u.key.mods
+            try:
+                key_enum = KeyCode(code)
+            except ValueError:
+                key_enum = KeyCode.NONE
+            kev = KeyEvent(key_enum, mods)
+            msg = handler(kev) if callable(handler) else handler
+            if msg is not None:
+                node.rt.queue.append(msg)
+                node.rt.wake()
+            prevent = kev.handled if kev.handled is not None else (msg is not None)
+            if prevent:
+                return XTK_EVENT_HANDLED | XTK_EVENT_PREVENT_DEFAULT | XTK_EVENT_STOP_PROPAGATION
+            return XTK_EVENT_HANDLED if msg is not None else XTK_EVENT_CONTINUE
         msg = handler(*payload_args(&ev.payload)) if payload != P_NONE and callable(handler) else handler
         node.rt.queue.append(msg)
         node.rt.wake()
@@ -709,8 +779,10 @@ cdef class Recon:
         return head
 
     cdef void subscribe(self, Node node, uint32_t event) except *:
-        cdef XtkSubRef token = xtk_txn_on(self.txn, node.target(), event, XTK_EVENT_PHASE_MASK_TARGET,
-                                          trampoline, <void *>node)
+        cdef uint32_t phases = XTK_EVENT_PHASE_MASK_TARGET
+        if event == XTK_EVENT_KEY_DOWN or event == XTK_EVENT_KEY_UP:
+            phases = XTK_EVENT_PHASE_MASK_TARGET | XTK_EVENT_PHASE_MASK_BUBBLE
+        cdef XtkSubRef token = xtk_txn_on(self.txn, node.target(), event, phases, trampoline, <void *>node)
         if token == 0xFFFFFFFFu:
             raise RuntimeError(f"subscribe event {event} failed")
         cdef Sub sub = Sub.__new__(Sub)
@@ -809,7 +881,7 @@ cdef class Recon:
             self.set_prop(node.ctrl, pid, kind, value, node.echo)
         for pid, kind, value in old:
             if prop_of(e.props, pid) is None:
-                self.set_prop(node.ctrl, pid, kind, reset_value(kind, pid), zero)
+                self.set_prop(node.ctrl, pid, kind, reset_value(kind, pid, node.ty), zero)
 
     cdef void diff_subs(self, Node node, El e) except *:
         cdef Sub sub

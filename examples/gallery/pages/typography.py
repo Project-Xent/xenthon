@@ -51,5 +51,20 @@ def view(s):
                 gap=16, items="center", wrap="wrap",
             ),
         )),
+        common.example("Multiline wrapping, truncation, and text selection.", common.card(
+            xt.text(
+                "Project Xent shapes DirectWrite paragraphs across scripts, wrapping cleanly inside responsive containers while preserving line metrics and baseline rhythm.",
+                fontsize=14, textwrap=True,
+            ),
+            xt.text(
+                "When vertical space is limited, setting max_lines to 2 with word_ellipsis truncates overflowing prose neatly at a word boundary without clipping stacked glyphs or descenders.",
+                fontsize=14, textwrap=True, maxlines=2, trim="word_ellipsis",
+            ),
+            xt.text(
+                "Selectable paragraph:\nDrag with the mouse or use Shift+Arrow keys and Ctrl+C to copy across multiple lines.",
+                fontsize=14, textwrap=True, selectable=True,
+            ),
+            gap=12, items="stretch",
+        )),
         gap=20, items="stretch",
     )

@@ -2,7 +2,7 @@ from collections.abc import Callable, Mapping, Sequence
 from enum import IntEnum
 from typing import Any, Final, Generic, Literal, NamedTuple, TypeVar
 
-from ._reconcile import ScrollPos
+from ._reconcile import KeyEvent, KeyMod, ScrollPos
 
 Msg = TypeVar("Msg")
 Sub = TypeVar("Sub")
@@ -208,6 +208,104 @@ class InfoBarSeverity(IntEnum):
     ERROR: int
 
 
+class KeyCode(IntEnum):
+    NONE: int
+    BACKSPACE: int
+    TAB: int
+    ENTER: int
+    SHIFT: int
+    CONTROL: int
+    ALT: int
+    META: int
+    CAPS_LOCK: int
+    ESCAPE: int
+    SPACE: int
+    PAGE_UP: int
+    PAGE_DOWN: int
+    END: int
+    HOME: int
+    LEFT: int
+    UP: int
+    RIGHT: int
+    DOWN: int
+    INSERT: int
+    DELETE: int
+    D0: int
+    D1: int
+    D2: int
+    D3: int
+    D4: int
+    D5: int
+    D6: int
+    D7: int
+    D8: int
+    D9: int
+    A: int
+    B: int
+    C: int
+    D: int
+    E: int
+    F: int
+    G: int
+    H: int
+    I: int
+    J: int
+    K: int
+    L: int
+    M: int
+    N: int
+    O: int
+    P: int
+    Q: int
+    R: int
+    S: int
+    T: int
+    U: int
+    V: int
+    W: int
+    X: int
+    Y: int
+    Z: int
+    NUMPAD0: int
+    NUMPAD1: int
+    NUMPAD2: int
+    NUMPAD3: int
+    NUMPAD4: int
+    NUMPAD5: int
+    NUMPAD6: int
+    NUMPAD7: int
+    NUMPAD8: int
+    NUMPAD9: int
+    MULTIPLY: int
+    ADD: int
+    SUBTRACT: int
+    DECIMAL: int
+    DIVIDE: int
+    F1: int
+    F2: int
+    F3: int
+    F4: int
+    F5: int
+    F6: int
+    F7: int
+    F8: int
+    F9: int
+    F10: int
+    F11: int
+    F12: int
+    MINUS: int
+    EQUAL: int
+    BRACKET_LEFT: int
+    BRACKET_RIGHT: int
+    BACKSLASH: int
+    SEMICOLON: int
+    QUOTE: int
+    COMMA: int
+    PERIOD: int
+    SLASH: int
+    GRAVE: int
+
+
 class LabelPosition(IntEnum):
     BOTTOM: int
     RIGHT: int
@@ -362,6 +460,12 @@ class StackDirection(IntEnum):
     ROW: int
 
 
+class TabNav(IntEnum):
+    LOCAL: int
+    CYCLE: int
+    ONCE: int
+
+
 class TeachingTipPlacement(IntEnum):
     AUTO: int
     TOP: int
@@ -430,6 +534,9 @@ class TreeSelMode(IntEnum):
     MULTIPLE: int
 
 
+Key = KeyCode
+
+
 def container(
     *children: El[Msg] | None,
     key: int | str | None = None,
@@ -444,6 +551,7 @@ def container(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     dir: StackDirection | Literal["column", "row"] | None = None,
     items: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
     justify: FlexJustify | Literal["start", "end", "center", "space_between", "space_around", "space_evenly"] | None = None,
@@ -460,6 +568,9 @@ def container(
     dragtext: str | None = None,
     dragfiles: str | None = None,
     flow: Direction | Literal["inherit", "ltr", "rtl"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     p: float | None = None,
     px: float | None = None,
     py: float | None = None,
@@ -473,6 +584,8 @@ def container(
     on_dropfiles: Msg | Callable[[str], Msg] | None = None,
     on_droptext: Msg | Callable[[str], Msg] | None = None,
     on_dragcompleted: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -491,6 +604,7 @@ def text(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     fontsize: float | None = None,
     fontweight: FontWeight | Literal["inherit", "thin", "extra_light", "light", "regular", "medium", "semi_bold", "bold", "extra_bold", "black"] | None = None,
     textalign: TextAlign | Literal["left", "center", "right", "justify"] | None = None,
@@ -500,11 +614,16 @@ def text(
     textwrap: bool | None = None,
     selectable: bool | None = None,
     fontfamily: str | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -523,15 +642,21 @@ def button(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     icon: str | None = None,
     style: ButtonStyle | Literal["standard", "subtle", "text", "accent"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -550,8 +675,12 @@ def toggle(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     checked: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     icon: str | None = None,
     m: float | None = None,
     mx: float | None = None,
@@ -559,6 +688,8 @@ def toggle(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_change: Msg | Callable[[bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -577,10 +708,14 @@ def checkbox(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     checked: bool | None = None,
     indeterminate: bool | None = None,
     threestate: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     icon: str | None = None,
     m: float | None = None,
     mx: float | None = None,
@@ -589,6 +724,8 @@ def checkbox(
     a11y: A11y | None = None,
     on_change: Msg | Callable[[bool], Msg] | None = None,
     on_state: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -607,8 +744,12 @@ def radio(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     checked: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     icon: str | None = None,
     m: float | None = None,
     mx: float | None = None,
@@ -616,6 +757,8 @@ def radio(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_change: Msg | Callable[[bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -633,8 +776,12 @@ def toggleswitch(
     mb: float | None = None,
     text: str | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     checked: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     icon: str | None = None,
     m: float | None = None,
     mx: float | None = None,
@@ -642,6 +789,8 @@ def toggleswitch(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_change: Msg | Callable[[bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -658,6 +807,7 @@ def slider(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     min: float | None = None,
     max: float | None = None,
@@ -672,6 +822,9 @@ def slider(
     range: bool | None = None,
     rangestart: float | None = None,
     rangeend: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -679,6 +832,8 @@ def slider(
     a11y: A11y | None = None,
     on_change: Msg | Callable[[float], Msg] | None = None,
     on_range: Msg | Callable[[float, float], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -698,15 +853,21 @@ def textbox(
     mb: float | None = None,
     text: str | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     multiline: bool | None = None,
     readonly: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_change: Msg | Callable[[str], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -724,6 +885,7 @@ def scroll(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     dir: StackDirection | Literal["column", "row"] | None = None,
     items: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
     justify: FlexJustify | Literal["start", "end", "center", "space_between", "space_around", "space_evenly"] | None = None,
@@ -738,6 +900,9 @@ def scroll(
     wrap: FlexWrap | Literal["no_wrap", "wrap"] | None = None,
     x: float | None = None,
     y: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     p: float | None = None,
     px: float | None = None,
     py: float | None = None,
@@ -748,6 +913,8 @@ def scroll(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_scroll: Msg | Callable[[ScrollPos], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -764,12 +931,16 @@ def image(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     src: int | None = None,
     fit: ImageStretch | Literal["none", "fill", "uniform", "uniform_to_fill"] | None = None,
     nl: float | None = None,
     nt: float | None = None,
     nr: float | None = None,
     nb: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -777,6 +948,8 @@ def image(
     a11y: A11y | None = None,
     on_opened: Msg | None = None,
     on_failed: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -793,6 +966,7 @@ def progress(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     min: float | None = None,
     max: float | None = None,
     value: float | None = None,
@@ -803,6 +977,9 @@ def progress(
     pr: float | None = None,
     pb: float | None = None,
     border_width: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     p: float | None = None,
     px: float | None = None,
     py: float | None = None,
@@ -812,6 +989,8 @@ def progress(
     padding: tuple[float, float, float, float] | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -828,6 +1007,7 @@ def list(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     nitem: int | None = None,
@@ -837,6 +1017,9 @@ def list(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -844,6 +1027,8 @@ def list(
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     virtual: Items[Msg] | None = None,
     groups: tuple[Sequence[int], Callable[[int], El[Msg]]] | None = None,
     names: Sequence[str] | None = None,
@@ -864,11 +1049,17 @@ def tab(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -886,6 +1077,7 @@ def card(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     dir: StackDirection | Literal["column", "row"] | None = None,
     items: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
     justify: FlexJustify | Literal["start", "end", "center", "space_between", "space_around", "space_evenly"] | None = None,
@@ -902,6 +1094,9 @@ def card(
     dragtext: str | None = None,
     dragfiles: str | None = None,
     flow: Direction | Literal["inherit", "ltr", "rtl"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     p: float | None = None,
     px: float | None = None,
     py: float | None = None,
@@ -915,6 +1110,8 @@ def card(
     on_dropfiles: Msg | Callable[[str], Msg] | None = None,
     on_droptext: Msg | Callable[[str], Msg] | None = None,
     on_dragcompleted: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -932,11 +1129,17 @@ def divider(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -954,11 +1157,17 @@ def canvas(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -978,13 +1187,19 @@ def password(
     mb: float | None = None,
     text: str | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_change: Msg | Callable[[str], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1001,18 +1216,24 @@ def number(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     value: float | None = None,
     min: float | None = None,
     max: float | None = None,
     step: float | None = None,
     hidespin: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_change: Msg | Callable[[float], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1031,14 +1252,20 @@ def link(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     url: str | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1057,15 +1284,21 @@ def repeat(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     icon: str | None = None,
     style: ButtonStyle | Literal["standard", "subtle", "text", "accent"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1082,17 +1315,23 @@ def progressring(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     min: float | None = None,
     max: float | None = None,
     value: float | None = None,
     indeterminate: bool | None = None,
     state: ProgressState | Literal["normal", "paused", "error"] | None = None,
     active: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1110,14 +1349,20 @@ def badge(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     badgemode: BadgeMode | Literal["dot", "number", "icon"] | None = None,
     value: int | None = None,
     icon: str | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1135,13 +1380,19 @@ def tooltip(
     mb: float | None = None,
     text: str | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     open: bool | None = None,
     enabled: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1159,13 +1410,19 @@ def flyout(
     mb: float | None = None,
     text: str | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     open: bool | None = None,
     enabled: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1183,13 +1440,19 @@ def menufly(
     mb: float | None = None,
     text: str | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     open: bool | None = None,
     enabled: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1208,15 +1471,21 @@ def dropdown(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     icon: str | None = None,
     style: ButtonStyle | Literal["standard", "subtle", "text", "accent"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     menu: Sequence[Mapping[str, Any] | Sep] | None = None,
 ) -> El[Msg]: ...
 
@@ -1236,15 +1505,21 @@ def split(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     icon: str | None = None,
     style: ButtonStyle | Literal["standard", "subtle", "text", "accent"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     menu: Sequence[Mapping[str, Any] | Sep] | None = None,
 ) -> El[Msg]: ...
 
@@ -1264,10 +1539,14 @@ def combo(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     text: str | None = None,
     editable: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -1276,6 +1555,8 @@ def combo(
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
     on_submit: Msg | Callable[[str], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     items: Sequence[str] | None = None,
 ) -> El[Msg]: ...
 
@@ -1295,14 +1576,20 @@ def expander(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     expanded: bool | None = None,
     contenth: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_toggle: Msg | Callable[[bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1320,15 +1607,21 @@ def exphead(
     mb: float | None = None,
     text: str | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1346,6 +1639,7 @@ def expbody(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     dir: StackDirection | Literal["column", "row"] | None = None,
     items: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
     justify: FlexJustify | Literal["start", "end", "center", "space_between", "space_around", "space_evenly"] | None = None,
@@ -1362,6 +1656,9 @@ def expbody(
     dragtext: str | None = None,
     dragfiles: str | None = None,
     flow: Direction | Literal["inherit", "ltr", "rtl"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     p: float | None = None,
     px: float | None = None,
     py: float | None = None,
@@ -1375,6 +1672,8 @@ def expbody(
     on_dropfiles: Msg | Callable[[str], Msg] | None = None,
     on_droptext: Msg | Callable[[str], Msg] | None = None,
     on_dragcompleted: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1394,14 +1693,20 @@ def infobar(
     mb: float | None = None,
     message: str | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     severity: InfoBarSeverity | Literal["informational", "success", "warning", "error"] | None = None,
     closable: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_close: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1421,12 +1726,16 @@ def dialog(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     primary: str | None = None,
     secondary: str | None = None,
     close: str | None = None,
     contenth: float | None = None,
     default_button: DialogButton | Literal["none", "primary", "secondary", "close"] | None = None,
     open: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -1434,6 +1743,8 @@ def dialog(
     a11y: A11y | None = None,
     on_close: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1451,6 +1762,7 @@ def dialogbody(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     dir: StackDirection | Literal["column", "row"] | None = None,
     items: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
     justify: FlexJustify | Literal["start", "end", "center", "space_between", "space_around", "space_evenly"] | None = None,
@@ -1467,6 +1779,9 @@ def dialogbody(
     dragtext: str | None = None,
     dragfiles: str | None = None,
     flow: Direction | Literal["inherit", "ltr", "rtl"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     p: float | None = None,
     px: float | None = None,
     py: float | None = None,
@@ -1480,6 +1795,8 @@ def dialogbody(
     on_dropfiles: Msg | Callable[[str], Msg] | None = None,
     on_droptext: Msg | Callable[[str], Msg] | None = None,
     on_dragcompleted: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1497,11 +1814,17 @@ def menubar(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1520,16 +1843,22 @@ def menuitem(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1546,6 +1875,7 @@ def nav(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     display: NavPaneMode | Literal["auto", "left", "top", "left_compact", "left_minimal"] | None = None,
@@ -1554,6 +1884,9 @@ def nav(
     always_show_header: bool | None = None,
     back_button: NavBackButton | Literal["auto", "visible", "collapsed"] | None = None,
     back_enabled: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -1562,6 +1895,8 @@ def nav(
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
     on_backrequested: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     items: Sequence[NavKind | tuple[NavKind, str | None, str | None]] | None = None,
     titlebar: NavTitleBar | None = None,
     title: str | None = None,
@@ -1583,16 +1918,22 @@ def navitem(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1609,9 +1950,13 @@ def tabs(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     nitem: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     addvisible: bool | None = None,
     m: float | None = None,
     mx: float | None = None,
@@ -1622,6 +1967,8 @@ def tabs(
     on_close: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
     on_move: Msg | Callable[[int, int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     items: Sequence[str | tuple[str | None, str]] | None = None,
 ) -> El[Msg]: ...
 
@@ -1641,16 +1988,22 @@ def tabitem(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1668,16 +2021,22 @@ def listitem(
     mb: float | None = None,
     text: str | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1694,6 +2053,7 @@ def listbox(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     nitem: int | None = None,
@@ -1703,6 +2063,9 @@ def listbox(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -1710,6 +2073,8 @@ def listbox(
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     virtual: Items[Msg] | None = None,
     groups: tuple[Sequence[int], Callable[[int], El[Msg]]] | None = None,
     names: Sequence[str] | None = None,
@@ -1729,6 +2094,7 @@ def gridview(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     nitem: int | None = None,
@@ -1738,6 +2104,9 @@ def gridview(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -1745,6 +2114,8 @@ def gridview(
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     virtual: Items[Msg] | None = None,
     groups: tuple[Sequence[int], Callable[[int], El[Msg]]] | None = None,
     names: Sequence[str] | None = None,
@@ -1764,6 +2135,7 @@ def repeater(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     nitem: int | None = None,
@@ -1773,11 +2145,16 @@ def repeater(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     virtual: Items[Msg] | None = None,
     groups: tuple[Sequence[int], Callable[[int], El[Msg]]] | None = None,
 ) -> El[Msg]: ...
@@ -1796,6 +2173,7 @@ def itemsview(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     nitem: int | None = None,
@@ -1806,6 +2184,9 @@ def itemsview(
     invoked: bool | None = None,
     first: int | None = None,
     gap: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -1813,6 +2194,8 @@ def itemsview(
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     virtual: Items[Msg] | None = None,
     groups: tuple[Sequence[int], Callable[[int], El[Msg]]] | None = None,
 ) -> El[Msg]: ...
@@ -1831,8 +2214,12 @@ def flip(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     sel: int | None = None,
     dir: StackDirection | Literal["column", "row"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -1840,6 +2227,8 @@ def flip(
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1856,11 +2245,15 @@ def pips(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     sel: int | None = None,
     nitem: int | None = None,
     dir: StackDirection | Literal["column", "row"] | None = None,
     maxvisible: int | None = None,
     nav: PipsNavVis | Literal["collapsed", "visible", "on_hover"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -1868,6 +2261,8 @@ def pips(
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -1887,8 +2282,12 @@ def suggest(
     mb: float | None = None,
     text: str | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     icon: str | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -1897,6 +2296,8 @@ def suggest(
     on_change: Msg | Callable[[str], Msg] | None = None,
     on_query: Msg | Callable[[str, int], Msg] | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     items: Sequence[str] | None = None,
 ) -> El[Msg]: ...
 
@@ -1916,8 +2317,12 @@ def togglesplit(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     checked: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     icon: str | None = None,
     m: float | None = None,
     mx: float | None = None,
@@ -1926,6 +2331,8 @@ def togglesplit(
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
     on_change: Msg | Callable[[bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     menu: Sequence[Mapping[str, Any] | Sep] | None = None,
 ) -> El[Msg]: ...
 
@@ -1943,10 +2350,14 @@ def radiogroup(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     nitem: int | None = None,
     ncol: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -1954,6 +2365,8 @@ def radiogroup(
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     header: str | None = None,
     items: Sequence[str] | None = None,
 ) -> El[Msg]: ...
@@ -1973,6 +2386,7 @@ def rating(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     value: float | None = None,
     max: float | None = None,
     text: str | None = None,
@@ -1980,6 +2394,9 @@ def rating(
     initial: int | None = None,
     clear: bool | None = None,
     readonly: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     enabled: bool | None = None,
     m: float | None = None,
     mx: float | None = None,
@@ -1987,6 +2404,8 @@ def rating(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_rating: Msg | Callable[[float, int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2003,9 +2422,13 @@ def selector(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     nitem: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -2013,6 +2436,8 @@ def selector(
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     items: Sequence[str | tuple[str | None, str] | tuple[str | None, str, bool]] | None = None,
 ) -> El[Msg]: ...
 
@@ -2032,16 +2457,22 @@ def selectoritem(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2058,9 +2489,13 @@ def breadcrumb(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     nitem: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -2068,6 +2503,8 @@ def breadcrumb(
     a11y: A11y | None = None,
     on_click: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     items: Sequence[str] | None = None,
 ) -> El[Msg]: ...
 
@@ -2087,16 +2524,22 @@ def crumb(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2116,6 +2559,7 @@ def teachtip(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     subtitle: str | None = None,
     icon: str | None = None,
     action: str | None = None,
@@ -2127,6 +2571,9 @@ def teachtip(
     tail: TeachingTipTail | Literal["auto", "visible", "collapsed"] | None = None,
     placementmargin: float | None = None,
     open: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -2134,6 +2581,8 @@ def teachtip(
     a11y: A11y | None = None,
     on_close: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2150,10 +2599,14 @@ def tree(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     sel: int | None = None,
     nitem: int | None = None,
     itemh: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     mode: TreeSelMode | Literal["single", "none", "multiple"] | None = None,
     m: float | None = None,
     mx: float | None = None,
@@ -2163,6 +2616,8 @@ def tree(
     on_invoke: Msg | Callable[[int], Msg] | None = None,
     on_expand: Msg | Callable[[int, bool], Msg] | None = None,
     on_select: Msg | Callable[[int, bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     items: Sequence[TreeNode] | None = None,
 ) -> El[Msg]: ...
 
@@ -2182,10 +2637,14 @@ def treeitem(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -2193,6 +2652,8 @@ def treeitem(
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2209,16 +2670,22 @@ def refresh(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     direction: PullDirection | Literal["top_to_bottom", "left_to_right", "right_to_left", "bottom_to_top"] | None = None,
     visualizer: float | None = None,
     threshold: float | None = None,
     refreshing: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_refresh: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2236,6 +2703,7 @@ def avatar(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     text: str | None = None,
     initials: str | None = None,
     src: int | None = None,
@@ -2244,12 +2712,17 @@ def avatar(
     badgeimage: int | None = None,
     badgetext: str | None = None,
     group: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     fit: ImageStretch | Literal["none", "fill", "uniform", "uniform_to_fill"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2267,6 +2740,7 @@ def pager(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     sel: int | None = None,
     nitem: int | None = None,
     display: PagerDisplayMode | Literal["auto", "combo_box", "number_box", "button_panel"] | None = None,
@@ -2277,6 +2751,9 @@ def pager(
     prefix: str | None = None,
     suffix: str | None = None,
     hideends: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -2284,6 +2761,8 @@ def pager(
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2301,6 +2780,7 @@ def splitview(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     dir: StackDirection | Literal["column", "row"] | None = None,
     gap: float | None = None,
     pl: float | None = None,
@@ -2313,6 +2793,9 @@ def splitview(
     placement: SplitViewPanePlacement | Literal["left", "right"] | None = None,
     openlen: float | None = None,
     compactlen: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     p: float | None = None,
     px: float | None = None,
     py: float | None = None,
@@ -2323,6 +2806,8 @@ def splitview(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_open: Msg | Callable[[bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2340,6 +2825,7 @@ def splitpane(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     dir: StackDirection | Literal["column", "row"] | None = None,
     items: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
     justify: FlexJustify | Literal["start", "end", "center", "space_between", "space_around", "space_evenly"] | None = None,
@@ -2356,6 +2842,9 @@ def splitpane(
     dragtext: str | None = None,
     dragfiles: str | None = None,
     flow: Direction | Literal["inherit", "ltr", "rtl"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     p: float | None = None,
     px: float | None = None,
     py: float | None = None,
@@ -2369,6 +2858,8 @@ def splitpane(
     on_dropfiles: Msg | Callable[[str], Msg] | None = None,
     on_droptext: Msg | Callable[[str], Msg] | None = None,
     on_dragcompleted: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2386,6 +2877,7 @@ def splitbody(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     dir: StackDirection | Literal["column", "row"] | None = None,
     items: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
     justify: FlexJustify | Literal["start", "end", "center", "space_between", "space_around", "space_evenly"] | None = None,
@@ -2402,6 +2894,9 @@ def splitbody(
     dragtext: str | None = None,
     dragfiles: str | None = None,
     flow: Direction | Literal["inherit", "ltr", "rtl"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     p: float | None = None,
     px: float | None = None,
     py: float | None = None,
@@ -2415,6 +2910,8 @@ def splitbody(
     on_dropfiles: Msg | Callable[[str], Msg] | None = None,
     on_droptext: Msg | Callable[[str], Msg] | None = None,
     on_dragcompleted: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2434,12 +2931,16 @@ def titlebar(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     subtitle: str | None = None,
     icon: str | None = None,
     showback: bool | None = None,
     backdisabled: bool | None = None,
     showtoggle: bool | None = None,
     integrate: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     enabled: bool | None = None,
     m: float | None = None,
     mx: float | None = None,
@@ -2448,6 +2949,8 @@ def titlebar(
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
     on_toggle: Msg | Callable[[bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2464,6 +2967,7 @@ def scrollbar(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     dir: StackDirection | Literal["column", "row"] | None = None,
     min: float | None = None,
@@ -2473,12 +2977,17 @@ def scrollbar(
     smallchange: float | None = None,
     largechange: float | None = None,
     indicator: ScrollBarIndicator | Literal["none", "touch", "mouse"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_change: Msg | Callable[[float], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2495,12 +3004,16 @@ def looping(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     nitem: int | None = None,
     sel: int | None = None,
     itemh: float | None = None,
     itemw: float | None = None,
     wrap: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -2508,6 +3021,8 @@ def looping(
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     items: Sequence[str] | None = None,
 ) -> El[Msg]: ...
 
@@ -2525,17 +3040,23 @@ def datepicker(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     header: str | None = None,
     date: int | None = None,
     minyear: int | None = None,
     maxyear: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_value: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2552,17 +3073,23 @@ def timepicker(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     header: str | None = None,
     time: int | None = None,
     clock: Clock | Literal["system", "h12", "h24"] | None = None,
     step: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_value: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2579,18 +3106,24 @@ def calendar(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     date: int | None = None,
     mode: CalendarMode | Literal["single", "none", "multiple"] | None = None,
     mindate: int | None = None,
     maxdate: int | None = None,
     firstday: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_date: Msg | Callable[[int, bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2607,17 +3140,23 @@ def colorpicker(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     color: int | None = None,
     alpha: bool | None = None,
     morebutton: bool | None = None,
     spectrum: Spectrum | Literal["hue_saturation", "hue_value", "saturation_value"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_value: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2635,11 +3174,17 @@ def colheader(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2653,15 +3198,21 @@ def colitem(
     minw: float | None = None,
     maxw: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     textalign: TextAlign | Literal["left", "center", "right", "justify"] | None = None,
     enabled: bool | None = None,
     resizable: bool | None = None,
     sort: SortDirection | Literal["none", "ascending", "descending"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
     on_resize: Msg | Callable[[float], Msg] | None = None,
     on_fit: Msg | None = None,
     on_reorder: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2678,6 +3229,7 @@ def commandbar(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     open: bool | None = None,
     sticky: bool | None = None,
@@ -2685,12 +3237,17 @@ def commandbar(
     labels: LabelPosition | Literal["bottom", "right", "collapsed"] | None = None,
     more: OverflowButton | Literal["auto", "visible", "collapsed"] | None = None,
     dynamic: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_open: Msg | Callable[[bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2709,18 +3266,24 @@ def appbarbutton(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     labelpos: ElementLabel | Literal["default", "collapsed"] | None = None,
     accel: str | None = None,
     secondary: bool | None = None,
     order: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2739,6 +3302,7 @@ def appbartoggle(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     labelpos: ElementLabel | Literal["default", "collapsed"] | None = None,
@@ -2746,12 +3310,17 @@ def appbartoggle(
     checked: bool | None = None,
     secondary: bool | None = None,
     order: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_change: Msg | Callable[[bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2768,13 +3337,19 @@ def appbarsep(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     secondary: bool | None = None,
     order: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2792,11 +3367,17 @@ def groupheader(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2810,7 +3391,12 @@ def navslot(
     shrink: float | None = None,
     alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
     slot: NavSlot | Literal["content", "header", "custom", "footer", "search", "page_header", "content_overlay"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     titleslot: TitleBarSlot | Literal["left_header", "content", "right_header"] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2826,6 +3412,11 @@ def frame(
     transition: NavTransitionKind | Literal["entrance", "slide_right", "slide_left", "slide_bottom", "drill_in", "suppress"] | None = None,
     is_back: bool | None = None,
     page_key: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2844,16 +3435,22 @@ def fonticon(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     fontfamily: str | None = None,
     fontsize: float | None = None,
     fontweight: FontWeight | Literal["inherit", "thin", "extra_light", "light", "regular", "medium", "semi_bold", "bold", "extra_bold", "black"] | None = None,
     fg: int | None = None,
     mirrorrtl: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2871,6 +3468,7 @@ def row(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     items: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
     justify: FlexJustify | Literal["start", "end", "center", "space_between", "space_around", "space_evenly"] | None = None,
     gap: float | None = None,
@@ -2886,6 +3484,9 @@ def row(
     dragtext: str | None = None,
     dragfiles: str | None = None,
     flow: Direction | Literal["inherit", "ltr", "rtl"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     p: float | None = None,
     px: float | None = None,
     py: float | None = None,
@@ -2899,6 +3500,8 @@ def row(
     on_dropfiles: Msg | Callable[[str], Msg] | None = None,
     on_droptext: Msg | Callable[[str], Msg] | None = None,
     on_dragcompleted: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2916,6 +3519,7 @@ def column(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     items: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
     justify: FlexJustify | Literal["start", "end", "center", "space_between", "space_around", "space_evenly"] | None = None,
     gap: float | None = None,
@@ -2931,6 +3535,9 @@ def column(
     dragtext: str | None = None,
     dragfiles: str | None = None,
     flow: Direction | Literal["inherit", "ltr", "rtl"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     p: float | None = None,
     px: float | None = None,
     py: float | None = None,
@@ -2944,6 +3551,8 @@ def column(
     on_dropfiles: Msg | Callable[[str], Msg] | None = None,
     on_droptext: Msg | Callable[[str], Msg] | None = None,
     on_dragcompleted: Msg | Callable[[int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2960,15 +3569,21 @@ def iconbutton(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     icon: str | None = None,
     style: ButtonStyle | Literal["standard", "subtle", "text", "accent"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -2985,8 +3600,12 @@ def icontoggle(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     enabled: bool | None = None,
     checked: bool | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     icon: str | None = None,
     m: float | None = None,
     mx: float | None = None,
@@ -2994,6 +3613,8 @@ def icontoggle(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_change: Msg | Callable[[bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -3010,18 +3631,24 @@ def iconappbarbutton(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     labelpos: ElementLabel | Literal["default", "collapsed"] | None = None,
     accel: str | None = None,
     secondary: bool | None = None,
     order: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -3038,6 +3665,7 @@ def iconappbartoggle(
     mr: float | None = None,
     mb: float | None = None,
     tip: str | None = None,
+    lang: str | None = None,
     icon: str | None = None,
     enabled: bool | None = None,
     labelpos: ElementLabel | Literal["default", "collapsed"] | None = None,
@@ -3045,10 +3673,15 @@ def iconappbartoggle(
     checked: bool | None = None,
     secondary: bool | None = None,
     order: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_change: Msg | Callable[[bool], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
