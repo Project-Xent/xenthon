@@ -2,7 +2,7 @@ from collections.abc import Callable, Mapping, Sequence
 from enum import IntEnum
 from typing import Any, Final, Generic, Literal, NamedTuple, TypeVar
 
-from ._reconcile import KeyEvent, KeyMod, ScrollPos
+from ._reconcile import KeyEvent, KeyMod, ScrollPos, SelRange, LinearGrad, Dl, selranges_has, selranges_count
 
 Msg = TypeVar("Msg")
 Sub = TypeVar("Sub")
@@ -24,6 +24,7 @@ class TreeNode(NamedTuple):
 Sep = object
 sep: Final[Sep]
 def menusep() -> El[Any]: ...
+def context_menu(el: El[Msg], entries: Sequence[Mapping[str, Any] | Sep | El[Msg]], /) -> El[Msg]: ...
 def items(count: int, item: Callable[[int], El[Msg]], /) -> Items[Msg]: ...
 def map_msg(f: Callable[[Sub], Msg], el: El[Sub], /) -> El[Msg]: ...
 def memo(key: object, revision: object, build: Callable[[], El[Msg]], /) -> El[Msg]: ...
@@ -166,6 +167,11 @@ class DropOperation(IntEnum):
 class ElementLabel(IntEnum):
     DEFAULT: int
     COLLAPSED: int
+
+
+class FillRule(IntEnum):
+    EVENODD: int
+    NONZERO: int
 
 
 class FontWeight(IntEnum):
@@ -321,6 +327,19 @@ class Landmark(IntEnum):
     SEARCH: int
 
 
+class LineCap(IntEnum):
+    FLAT: int
+    ROUND: int
+    SQUARE: int
+    TRIANGLE: int
+
+
+class LineJoin(IntEnum):
+    MITER: int
+    BEVEL: int
+    ROUND: int
+
+
 class ListSelMode(IntEnum):
     SINGLE: int
     NONE: int
@@ -458,6 +477,13 @@ class SplitViewPanePlacement(IntEnum):
 class StackDirection(IntEnum):
     COLUMN: int
     ROW: int
+
+
+class Stretch(IntEnum):
+    NONE: int
+    FILL: int
+    UNIFORM: int
+    UNIFORM_TO_FILL: int
 
 
 class TabNav(IntEnum):
@@ -1017,16 +1043,22 @@ def list(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    contentw: float | None = None,
+    x: float | None = None,
+    y: float | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    selranges: Sequence[SelRange | tuple[int, int]] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
+    on_selectranges: Msg | Callable[[list[SelRange], int], Msg] | None = None,
     on_invoke: Msg | Callable[[int], Msg] | None = None,
+    on_scroll: Msg | Callable[[ScrollPos], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     virtual: Items[Msg] | None = None,
@@ -1161,6 +1193,7 @@ def canvas(
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    dl: bytes | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -2063,16 +2096,22 @@ def listbox(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    contentw: float | None = None,
+    x: float | None = None,
+    y: float | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    selranges: Sequence[SelRange | tuple[int, int]] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
+    on_selectranges: Msg | Callable[[list[SelRange], int], Msg] | None = None,
     on_invoke: Msg | Callable[[int], Msg] | None = None,
+    on_scroll: Msg | Callable[[ScrollPos], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     virtual: Items[Msg] | None = None,
@@ -2104,16 +2143,22 @@ def gridview(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    contentw: float | None = None,
+    x: float | None = None,
+    y: float | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    selranges: Sequence[SelRange | tuple[int, int]] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
+    on_selectranges: Msg | Callable[[list[SelRange], int], Msg] | None = None,
     on_invoke: Msg | Callable[[int], Msg] | None = None,
+    on_scroll: Msg | Callable[[ScrollPos], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     virtual: Items[Msg] | None = None,
@@ -2145,6 +2190,9 @@ def repeater(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    contentw: float | None = None,
+    x: float | None = None,
+    y: float | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2153,6 +2201,7 @@ def repeater(
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_scroll: Msg | Callable[[ScrollPos], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     virtual: Items[Msg] | None = None,
@@ -2184,16 +2233,22 @@ def itemsview(
     invoked: bool | None = None,
     first: int | None = None,
     gap: float | None = None,
+    contentw: float | None = None,
+    x: float | None = None,
+    y: float | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    selranges: Sequence[SelRange | tuple[int, int]] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
+    on_selectranges: Msg | Callable[[list[SelRange], int], Msg] | None = None,
     on_invoke: Msg | Callable[[int], Msg] | None = None,
+    on_scroll: Msg | Callable[[ScrollPos], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     virtual: Items[Msg] | None = None,
@@ -3175,6 +3230,7 @@ def colheader(
     mb: float | None = None,
     tip: str | None = None,
     lang: str | None = None,
+    x: float | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -3183,6 +3239,7 @@ def colheader(
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_scroll: Msg | Callable[[ScrollPos], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -3444,6 +3501,258 @@ def fonticon(
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    m: float | None = None,
+    mx: float | None = None,
+    my: float | None = None,
+    margin: tuple[float, float, float, float] | None = None,
+    a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+) -> El[Msg]: ...
+
+
+def rectangle(
+    *children: El[Msg] | None,
+    key: int | str | None = None,
+    focus: bool | int | str | None = None,
+    w: float | None = None,
+    h: float | None = None,
+    grow: float | None = None,
+    alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
+    ml: float | None = None,
+    mt: float | None = None,
+    mr: float | None = None,
+    mb: float | None = None,
+    tip: str | None = None,
+    lang: str | None = None,
+    fill: int | None = None,
+    stroke: int | None = None,
+    strokewidth: float | None = None,
+    stretch: Stretch | Literal["none", "fill", "uniform", "uniform_to_fill"] | None = None,
+    startcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    endcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    dashcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    linejoin: LineJoin | Literal["miter", "bevel", "round"] | None = None,
+    miterlimit: float | None = None,
+    dashoffset: float | None = None,
+    rx: float | None = None,
+    ry: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    fillgrad: LinearGrad | None = None,
+    strokegrad: LinearGrad | None = None,
+    dasharray: Sequence[float] | None = None,
+    m: float | None = None,
+    mx: float | None = None,
+    my: float | None = None,
+    margin: tuple[float, float, float, float] | None = None,
+    a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+) -> El[Msg]: ...
+
+
+def ellipse(
+    *children: El[Msg] | None,
+    key: int | str | None = None,
+    focus: bool | int | str | None = None,
+    w: float | None = None,
+    h: float | None = None,
+    grow: float | None = None,
+    alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
+    ml: float | None = None,
+    mt: float | None = None,
+    mr: float | None = None,
+    mb: float | None = None,
+    tip: str | None = None,
+    lang: str | None = None,
+    fill: int | None = None,
+    stroke: int | None = None,
+    strokewidth: float | None = None,
+    stretch: Stretch | Literal["none", "fill", "uniform", "uniform_to_fill"] | None = None,
+    startcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    endcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    dashcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    linejoin: LineJoin | Literal["miter", "bevel", "round"] | None = None,
+    miterlimit: float | None = None,
+    dashoffset: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    fillgrad: LinearGrad | None = None,
+    strokegrad: LinearGrad | None = None,
+    dasharray: Sequence[float] | None = None,
+    m: float | None = None,
+    mx: float | None = None,
+    my: float | None = None,
+    margin: tuple[float, float, float, float] | None = None,
+    a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+) -> El[Msg]: ...
+
+
+def line(
+    *children: El[Msg] | None,
+    key: int | str | None = None,
+    focus: bool | int | str | None = None,
+    w: float | None = None,
+    h: float | None = None,
+    grow: float | None = None,
+    alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
+    ml: float | None = None,
+    mt: float | None = None,
+    mr: float | None = None,
+    mb: float | None = None,
+    tip: str | None = None,
+    lang: str | None = None,
+    fill: int | None = None,
+    stroke: int | None = None,
+    strokewidth: float | None = None,
+    stretch: Stretch | Literal["none", "fill", "uniform", "uniform_to_fill"] | None = None,
+    startcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    endcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    dashcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    linejoin: LineJoin | Literal["miter", "bevel", "round"] | None = None,
+    miterlimit: float | None = None,
+    dashoffset: float | None = None,
+    x1: float | None = None,
+    y1: float | None = None,
+    x2: float | None = None,
+    y2: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    fillgrad: LinearGrad | None = None,
+    strokegrad: LinearGrad | None = None,
+    dasharray: Sequence[float] | None = None,
+    m: float | None = None,
+    mx: float | None = None,
+    my: float | None = None,
+    margin: tuple[float, float, float, float] | None = None,
+    a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+) -> El[Msg]: ...
+
+
+def polyline(
+    *children: El[Msg] | None,
+    key: int | str | None = None,
+    focus: bool | int | str | None = None,
+    w: float | None = None,
+    h: float | None = None,
+    grow: float | None = None,
+    alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
+    ml: float | None = None,
+    mt: float | None = None,
+    mr: float | None = None,
+    mb: float | None = None,
+    tip: str | None = None,
+    lang: str | None = None,
+    fill: int | None = None,
+    stroke: int | None = None,
+    strokewidth: float | None = None,
+    stretch: Stretch | Literal["none", "fill", "uniform", "uniform_to_fill"] | None = None,
+    startcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    endcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    dashcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    linejoin: LineJoin | Literal["miter", "bevel", "round"] | None = None,
+    miterlimit: float | None = None,
+    dashoffset: float | None = None,
+    fillrule: FillRule | Literal["evenodd", "nonzero"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    fillgrad: LinearGrad | None = None,
+    strokegrad: LinearGrad | None = None,
+    dasharray: Sequence[float] | None = None,
+    points: Sequence[tuple[float, float]] | None = None,
+    m: float | None = None,
+    mx: float | None = None,
+    my: float | None = None,
+    margin: tuple[float, float, float, float] | None = None,
+    a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+) -> El[Msg]: ...
+
+
+def polygon(
+    *children: El[Msg] | None,
+    key: int | str | None = None,
+    focus: bool | int | str | None = None,
+    w: float | None = None,
+    h: float | None = None,
+    grow: float | None = None,
+    alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
+    ml: float | None = None,
+    mt: float | None = None,
+    mr: float | None = None,
+    mb: float | None = None,
+    tip: str | None = None,
+    lang: str | None = None,
+    fill: int | None = None,
+    stroke: int | None = None,
+    strokewidth: float | None = None,
+    stretch: Stretch | Literal["none", "fill", "uniform", "uniform_to_fill"] | None = None,
+    startcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    endcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    dashcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    linejoin: LineJoin | Literal["miter", "bevel", "round"] | None = None,
+    miterlimit: float | None = None,
+    dashoffset: float | None = None,
+    fillrule: FillRule | Literal["evenodd", "nonzero"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    fillgrad: LinearGrad | None = None,
+    strokegrad: LinearGrad | None = None,
+    dasharray: Sequence[float] | None = None,
+    points: Sequence[tuple[float, float]] | None = None,
+    m: float | None = None,
+    mx: float | None = None,
+    my: float | None = None,
+    margin: tuple[float, float, float, float] | None = None,
+    a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+) -> El[Msg]: ...
+
+
+def path(
+    data: str | El[Msg] | None = None,
+    /,
+    *children: El[Msg] | None,
+    key: int | str | None = None,
+    focus: bool | int | str | None = None,
+    w: float | None = None,
+    h: float | None = None,
+    grow: float | None = None,
+    alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
+    ml: float | None = None,
+    mt: float | None = None,
+    mr: float | None = None,
+    mb: float | None = None,
+    tip: str | None = None,
+    lang: str | None = None,
+    fill: int | None = None,
+    stroke: int | None = None,
+    strokewidth: float | None = None,
+    stretch: Stretch | Literal["none", "fill", "uniform", "uniform_to_fill"] | None = None,
+    startcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    endcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    dashcap: LineCap | Literal["flat", "round", "square", "triangle"] | None = None,
+    linejoin: LineJoin | Literal["miter", "bevel", "round"] | None = None,
+    miterlimit: float | None = None,
+    dashoffset: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    fillgrad: LinearGrad | None = None,
+    strokegrad: LinearGrad | None = None,
+    dasharray: Sequence[float] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,

@@ -43,7 +43,7 @@ def view(s):
             gap=24, items="start", wrap="wrap",
         )),
         common.example("Live badge + group toggle.", common.card(
-            xt.avatar(w=96, h=96, text="Fluxent User", badgevalue=s.badge, group=s.group),
+            xt.avatar(w=96, h=96, text="FluXent User", badgevalue=s.badge, group=s.group),
             xt.row(
                 xt.button("Badge -", on_invoke=("badge", -1)),
                 xt.text(f"Badge: {s.badge}", fontsize=13),

@@ -29,7 +29,10 @@ class State:
     sort: int = 0
     desc: bool = False
     order: tuple = (0, 1, 2, 3)
-    widths: tuple = (260.0, 200.0, 160.0, 120.0)
+    widths: tuple = (340.0, 280.0, 240.0, 200.0)
+    scroll_x: float = 0.0
+    ctx_act: str = ""
+    ctx_name: str = ""
 
 
 def fit_width(col):
@@ -59,6 +62,10 @@ def update(s, msg):
             return replace(s, widths=with_width(s.widths, col, fit_width(col)))
         case ("reorder", col, to):
             return replace(s, order=reorder(s.order, col, to))
+        case ("scroll", x):
+            return replace(s, scroll_x=x)
+        case ("ctx", act, name):
+            return replace(s, ctx_act=act, ctx_name=name)
     return s
 
 
@@ -82,20 +89,41 @@ def column(s, col):
 
 
 def details_row(s, rows, index):
+    name = rows[index][0][0]
     cells = []
     for col in s.order:
         cells.append(xt.text(rows[index][0][col], w=s.widths[col] - CELL_PAD, ml=CELL_PAD,
                              fontsize=12 if col > 0 else 14, textwrap=False, trim="char"))
-    return xt.row(*cells, items="center")
+    return xt.context_menu(xt.row(*cells, items="center"), [
+        {"label": "Open item", "icon": "OpenInNewWindow", "on_invoke": ("ctx", "Open item", name)},
+        {"label": "Copy name", "icon": "Copy", "on_invoke": ("ctx", "Copy name", name)},
+        xt.sep,
+        {"label": "Properties", "icon": "Info", "on_invoke": ("ctx", "Properties", name)},
+    ])
 
 
 def view(s):
     rows = sorted_rows(s)
-    header = xt.row(xt.colheader(*[column(s, col) for col in s.order]), padding=(16, 0, 12, 0), fill=False)
+    total_w = sum(s.widths)
+    header = xt.colheader(
+        *[column(s, col) for col in s.order],
+        x=s.scroll_x, ml=16, mr=12, on_scroll=lambda p: ("scroll", p.x),
+    )
+    list_view = xt.list(
+        h=380, itemh=36, contentw=total_w + 28.0, x=s.scroll_x, y=float("nan"),
+        on_scroll=lambda p: ("scroll", p.x),
+        virtual=xt.items(len(rows), lambda i: details_row(s, rows, i)),
+    )
+    table = xt.context_menu(xt.card(xt.column(header, list_view, items="stretch"), items="stretch"), [
+        {"label": "Reset sort", "icon": "Sort", "on_invoke": ("sort", 0)},
+        {"label": "Fit first column", "icon": "AutoEnhanceOn", "on_invoke": ("fit", 0)},
+    ])
+    status = (f'Scroll X: {s.scroll_x:.0f} px | Context menu: {s.ctx_act} "{s.ctx_name}"'
+              if s.ctx_act else f"Scroll X: {s.scroll_x:.0f} px | Right-click any row for ContextFlyout")
     return xt.column(
-        common.header("Details header", "File Explorer's column header over a list, as Files builds it."),
-        common.example("Click a header to sort, drag a divider to resize, double-click it to fit, drag a header to reorder.", xt.list(
-            header, h=420, itemh=36, virtual=xt.items(len(rows), lambda i: details_row(s, rows, i)),
+        common.header("Details header", "File Explorer's column header over a virtualized list, horizontally synced."),
+        common.example("Click a header to sort, drag/Shift+wheel to scroll header & list together, right-click any row.", xt.column(
+            table, xt.text(status, fontsize=12), gap=8, items="stretch",
         )),
         gap=20, items="stretch",
     )

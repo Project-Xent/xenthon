@@ -29,6 +29,7 @@ CONTACT_NAMES = [f"{chr(ord('A') + contact_group(i))}. {FIRST_NAMES[i % len(FIRS
 class State:
     sel: int = -1
     multi_lead: int = -1
+    multi_ranges: tuple = ()
 
 
 def update(s, msg):
@@ -37,6 +38,12 @@ def update(s, msg):
             return replace(s, sel=i)
         case ("multi", i):
             return replace(s, multi_lead=i)
+        case ("multi_ranges", ranges, lead):
+            return replace(s, multi_ranges=tuple(ranges), multi_lead=lead)
+        case ("multi_preset", set_preset):
+            if set_preset:
+                return replace(s, multi_ranges=(xt.SelRange(1, 3), xt.SelRange(6, 7)), multi_lead=6)
+            return replace(s, multi_ranges=(), multi_lead=-1)
     return s
 
 
@@ -68,9 +75,21 @@ def contact_row(i):
     return xt.text(CONTACT_NAMES[i])
 
 
+def _multi_summary(s):
+    if not s.multi_ranges:
+        if s.multi_lead >= 0:
+            return f"Lead: row {s.multi_lead} | Selected: 0"
+        return "Selection is control-retained; drag or click rows to read intervals."
+    parts = [str(r.first) if r.first == r.last else f"{r.first}..{r.last}" for r in s.multi_ranges]
+    return (
+        f"Lead: {s.multi_lead} | Selected: {xt.selranges_count(s.multi_ranges)} | "
+        f"Ranges: [{', '.join(parts)}] | contains(2): {xt.selranges_has(s.multi_ranges, 2)}"
+    )
+
+
 def view(s):
     status = f"Selected row: {s.sel}" if s.sel >= 0 else "Nothing selected yet."
-    multi_status = f"Lead selection: row {s.multi_lead}" if s.multi_lead >= 0 else "Selection is control-retained; the lead index posts here."
+    multi_status = _multi_summary(s)
     return xt.column(
         common.header("ListView", "A virtualized list: 100,000 rows, but only the viewport's worth of controls exist. Scrolling recycles rows in place."),
         common.example("Click a row to select it.", xt.column(
@@ -79,7 +98,18 @@ def view(s):
             gap=12, items="stretch",
         )),
         common.example("SelectionMode Extended: Ctrl+click toggles, Shift+click ranges, Ctrl+A selects all. Drag from the empty area below the rows to box-select; Ctrl inverts, Shift extends.", xt.column(
-            xt.list(h=600, itemh=40, mode="extended", rectsel=True, on_select=lambda i: ("multi", i), virtual=xt.items(12, list_row)),
+            xt.list(
+                h=600, itemh=40, mode="extended", rectsel=True,
+                selranges=s.multi_ranges,
+                on_select=lambda i: ("multi", i),
+                on_selectranges=lambda ranges, lead: ("multi_ranges", ranges, lead),
+                virtual=xt.items(12, list_row),
+            ),
+            xt.row(
+                xt.button("Select [1..3, 6..7]", on_invoke=("multi_preset", True)),
+                xt.button("Clear selection", on_invoke=("multi_preset", False)),
+                gap=8,
+            ),
             xt.text(multi_status, fontsize=13),
             gap=12, items="stretch",
         )),

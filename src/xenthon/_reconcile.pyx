@@ -5,6 +5,7 @@ import struct
 import traceback
 from bisect import bisect_left
 from enum import IntEnum
+from typing import NamedTuple
 
 from cpython.mem cimport PyMem_Free, PyMem_Malloc
 from libc.stddef cimport wchar_t
@@ -27,6 +28,10 @@ K_COLOR = 6
 K_STRING = 7
 K_RESOURCE = 8
 K_BYTES = 9
+K_SELRANGES = 10
+K_GRAD = 11
+K_F32S = 12
+K_POINTS = 13
 
 P_NONE = XTK_EVENT_PAYLOAD_NONE
 P_BOOL = XTK_EVENT_PAYLOAD_BOOL
@@ -38,6 +43,7 @@ P_QUERY = XTK_EVENT_PAYLOAD_QUERY
 P_RATING = XTK_EVENT_PAYLOAD_RATING
 P_INDEX_BOOL = XTK_EVENT_PAYLOAD_INDEX_BOOL
 P_RANGE = XTK_EVENT_PAYLOAD_RANGE
+P_RANGES = XTK_EVENT_PAYLOAD_RANGES
 P_SCROLL = XTK_EVENT_PAYLOAD_SCROLL
 P_MOVE = XTK_EVENT_PAYLOAD_MOVE
 P_KEY = XTK_EVENT_PAYLOAD_KEY
@@ -114,6 +120,287 @@ class ScrollPos:
     @property
     def at_end(self):
         return self.y >= self.max_y - 1.0
+
+
+class SelRange(NamedTuple):
+    first: int
+    last: int
+
+    def has(self, index):
+        return self.first <= index <= self.last
+
+
+def selranges_has(ranges, int index):
+    cdef int lo = 0
+    cdef int hi = len(ranges)
+    cdef int mid
+    while lo < hi:
+        mid = (lo + hi) // 2
+        r = ranges[mid]
+        if index < r[0]:
+            hi = mid
+        elif index > r[1]:
+            lo = mid + 1
+        else:
+            return True
+    return False
+
+
+def selranges_count(ranges):
+    cdef int total = 0
+    for r in ranges:
+        if r[1] >= r[0]:
+            total += r[1] - r[0] + 1
+    return total
+
+
+class LinearGrad(NamedTuple):
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+    c0: int
+    c1: int
+    s0: float = 0.0
+    s1: float = 1.0
+
+
+cdef XentColor _dl_col(uint32_t rgba) noexcept:
+    cdef XentColor c
+    c.r = <uint8_t>((rgba >> 24) & 0xffu)
+    c.g = <uint8_t>((rgba >> 16) & 0xffu)
+    c.b = <uint8_t>((rgba >> 8) & 0xffu)
+    c.a = <uint8_t>(rgba & 0xffu)
+    return c
+
+
+cdef XentRect _dl_rect(float x, float y, float w, float h) noexcept:
+    cdef XentRect r
+    r.x = x
+    r.y = y
+    r.w = w
+    r.h = h
+    return r
+
+
+cdef XentLinearGrad _dl_grad(object grad) except *:
+    cdef XentLinearGrad g
+    g.x0 = float(grad[0])
+    g.y0 = float(grad[1])
+    g.x1 = float(grad[2])
+    g.y1 = float(grad[3])
+    c0 = int(grad[4])
+    c1 = int(grad[5])
+    g.s0 = float(grad[6]) if len(grad) > 6 else 0.0
+    g.s1 = float(grad[7]) if len(grad) > 7 else 1.0
+    g.c0 = _dl_col(c0)
+    g.c1 = _dl_col(c1)
+    return g
+
+
+cdef class Dl:
+    cdef XentDlBuilder *raw
+
+    def __init__(self):
+        self.raw = xent_dl_begin()
+
+    def __dealloc__(self):
+        if self.raw != NULL:
+            xent_dl_abort(self.raw)
+            self.raw = NULL
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if exc_type is not None and self.raw != NULL:
+            xent_dl_abort(self.raw)
+            self.raw = NULL
+
+    def fill_rect(self, float x, float y, float w, float h, uint32_t color):
+        if self.raw != NULL:
+            xent_dl_fillrect(self.raw, _dl_rect(x, y, w, h), _dl_col(color))
+        return self
+
+    def stroke_rect(self, float x, float y, float w, float h, uint32_t color, float width=1.0):
+        if self.raw != NULL:
+            xent_dl_strokerect(self.raw, _dl_rect(x, y, w, h), _dl_col(color), width)
+        return self
+
+    def fill_rrect(self, float x, float y, float w, float h, float rx, float ry, uint32_t color):
+        if self.raw != NULL:
+            xent_dl_fillrrectxy(self.raw, _dl_rect(x, y, w, h), rx, ry, _dl_col(color))
+        return self
+
+    def stroke_rrect(self, float x, float y, float w, float h, float rx, float ry, uint32_t color, float width=1.0):
+        if self.raw != NULL:
+            xent_dl_strokerrectxy(self.raw, _dl_rect(x, y, w, h), rx, ry, _dl_col(color), width)
+        return self
+
+    def fill_rect_grad(self, float x, float y, float w, float h, object grad):
+        cdef XentLinearGrad g = _dl_grad(grad)
+        if self.raw != NULL:
+            xent_dl_fillrectgrad(self.raw, _dl_rect(x, y, w, h), &g)
+        return self
+
+    def fill_ellipse(self, float x, float y, float w, float h, uint32_t color):
+        if self.raw != NULL:
+            xent_dl_fillellipse(self.raw, _dl_rect(x, y, w, h), _dl_col(color))
+        return self
+
+    def stroke_ellipse(self, float x, float y, float w, float h, uint32_t color, float width=1.0, int cap=0):
+        if self.raw != NULL:
+            xent_dl_strokeellipse(self.raw, _dl_rect(x, y, w, h), _dl_col(color), width, cap)
+        return self
+
+    def stroke_line(self, float x0, float y0, float x1, float y1, uint32_t color, float width=1.0, int cap=0):
+        if self.raw != NULL:
+            xent_dl_strokeline(self.raw, x0, y0, x1, y1, _dl_col(color), width, cap)
+        return self
+
+    def path_begin(self):
+        return 0 if self.raw == NULL else xent_dl_pathbegin(self.raw)
+
+    def path_move(self, float x, float y):
+        if self.raw != NULL:
+            xent_dl_pathmove(self.raw, x, y)
+        return self
+
+    def path_line(self, float x, float y):
+        if self.raw != NULL:
+            xent_dl_pathline(self.raw, x, y)
+        return self
+
+    def path_quad(self, float cx, float cy, float x, float y):
+        if self.raw != NULL:
+            xent_dl_pathquad(self.raw, cx, cy, x, y)
+        return self
+
+    def path_cubic(self, float c1x, float c1y, float c2x, float c2y, float x, float y):
+        if self.raw != NULL:
+            xent_dl_pathcubic(self.raw, c1x, c1y, c2x, c2y, x, y)
+        return self
+
+    def path_arc(self, float rx, float ry, float rot_deg, bint large_arc, bint sweep_cw, float x, float y):
+        if self.raw != NULL:
+            xent_dl_patharc(self.raw, rx, ry, rot_deg, large_arc, sweep_cw, x, y)
+        return self
+
+    def path_close(self):
+        if self.raw != NULL:
+            xent_dl_pathclose(self.raw)
+        return self
+
+    def fill_path(self, uint32_t path_idx, int rule, uint32_t color):
+        if self.raw != NULL:
+            xent_dl_fillpath(self.raw, path_idx, rule, _dl_col(color))
+        return self
+
+    def fill_path_grad(self, uint32_t path_idx, int rule, object grad):
+        cdef XentLinearGrad g = _dl_grad(grad)
+        if self.raw != NULL:
+            xent_dl_fillpathgrad(self.raw, path_idx, rule, &g)
+        return self
+
+    def stroke_path(self, uint32_t path_idx, uint32_t color, float width=1.0, float miter_limit=10.0,
+                    float dash_offset=0.0, int start_cap=0, int end_cap=0, int dash_cap=0, int join=0, object dashes=()):
+        cdef XentStrokeStyle st
+        cdef Py_ssize_t n = len(dashes)
+        cdef float *buf = NULL
+        if self.raw == NULL:
+            return self
+        if n > 0:
+            buf = <float *>PyMem_Malloc(n * sizeof(float))
+            if buf == NULL:
+                raise MemoryError()
+            for i in range(n):
+                buf[i] = float(dashes[i])
+        try:
+            st.width = width
+            st.miter_limit = miter_limit
+            st.dash_offset = dash_offset
+            st.start_cap = start_cap
+            st.end_cap = end_cap
+            st.dash_cap = dash_cap
+            st.join = join
+            st.dashes = buf
+            st.ndash = <uint32_t>n
+            xent_dl_strokepath(self.raw, path_idx, &st, _dl_col(color))
+        finally:
+            if buf != NULL:
+                PyMem_Free(buf)
+        return self
+
+    def stroke_path_grad(self, uint32_t path_idx, object grad, float width=1.0, float miter_limit=10.0,
+                         float dash_offset=0.0, int start_cap=0, int end_cap=0, int dash_cap=0, int join=0, object dashes=()):
+        cdef XentStrokeStyle st
+        cdef XentLinearGrad g = _dl_grad(grad)
+        cdef Py_ssize_t n = len(dashes)
+        cdef float *buf = NULL
+        if self.raw == NULL:
+            return self
+        if n > 0:
+            buf = <float *>PyMem_Malloc(n * sizeof(float))
+            if buf == NULL:
+                raise MemoryError()
+            for i in range(n):
+                buf[i] = float(dashes[i])
+        try:
+            st.width = width
+            st.miter_limit = miter_limit
+            st.dash_offset = dash_offset
+            st.start_cap = start_cap
+            st.end_cap = end_cap
+            st.dash_cap = dash_cap
+            st.join = join
+            st.dashes = buf
+            st.ndash = <uint32_t>n
+            xent_dl_strokepathgrad(self.raw, path_idx, &st, &g)
+        finally:
+            if buf != NULL:
+                PyMem_Free(buf)
+        return self
+
+    def push_clip(self, float x, float y, float w, float h):
+        if self.raw != NULL:
+            xent_dl_pushcliprect(self.raw, _dl_rect(x, y, w, h))
+        return self
+
+    def pop_clip(self):
+        if self.raw != NULL:
+            xent_dl_popclip(self.raw)
+        return self
+
+    def push_opacity(self, float opacity):
+        if self.raw != NULL:
+            xent_dl_pushopacity(self.raw, opacity)
+        return self
+
+    def pop_opacity(self):
+        if self.raw != NULL:
+            xent_dl_popopacity(self.raw)
+        return self
+
+    def finish(self):
+        cdef XentDlBuilder *b = self.raw
+        cdef XentDl *dl
+        cdef size_t need
+        cdef bytes out
+        if b == NULL:
+            return b""
+        self.raw = NULL
+        dl = xent_dl_end(b)
+        if dl == NULL:
+            return b""
+        try:
+            need = xent_dl_encode(dl, NULL, 0)
+            if need == 0:
+                return b""
+            buf = bytearray(need)
+            xent_dl_encode(dl, <unsigned char *>buf, need)
+            return bytes(buf)
+        finally:
+            xent_dl_free(dl)
 
 
 cdef class Spec:
@@ -199,9 +486,51 @@ cdef object enum_value(object value, object table, str name):
         raise ValueError(f"'{value}' is not a valid value for '{name}'") from None
 
 
+cdef bytes _pack_selranges(object ranges):
+    flat = []
+    for r in ranges:
+        flat.append(int(r[0]))
+        flat.append(int(r[1]))
+    return struct.pack(f"<{len(flat)}i", *flat) if flat else b""
+
+
+cdef bytes _pack_grad(object grad):
+    cdef XentLinearGrad g = _dl_grad(grad)
+    return struct.pack(
+        "<ffffffBBBBBBBB",
+        g.x0, g.y0, g.x1, g.y1, g.s0, g.s1,
+        g.c0.r, g.c0.g, g.c0.b, g.c0.a,
+        g.c1.r, g.c1.g, g.c1.b, g.c1.a,
+    )
+
+
+cdef bytes _pack_f32s(object xs):
+    vals = [float(x) for x in xs]
+    return struct.pack(f"<{len(vals)}f", *vals) if vals else b""
+
+
+cdef bytes _pack_points(object pts):
+    vals = []
+    for p in pts:
+        vals.append(float(p[0]))
+        vals.append(float(p[1]))
+    return struct.pack(f"<{len(vals)}f", *vals) if vals else b""
+
+
 cdef void put_prop(dict props, tuple entry, object value, str name) except *:
     pid, kind, table = entry
-    props[pid] = (pid, kind, enum_value(value, table, name) if kind == K_ENUM else value)
+    if kind == K_ENUM:
+        props[pid] = (pid, kind, enum_value(value, table, name))
+    elif kind == K_SELRANGES:
+        props[pid] = (pid, K_BYTES, _pack_selranges(value))
+    elif kind == K_GRAD:
+        props[pid] = (pid, K_BYTES, _pack_grad(value))
+    elif kind == K_F32S:
+        props[pid] = (pid, K_BYTES, _pack_f32s(value))
+    elif kind == K_POINTS:
+        props[pid] = (pid, K_BYTES, _pack_points(value))
+    else:
+        props[pid] = (pid, kind, value)
 
 
 cdef void put_short(dict props, tuple ids, object value) except *:
@@ -444,6 +773,12 @@ cdef tuple payload_args(const XtkEventPayload *p):
         return (p.u.index_bool.index, bool(p.u.index_bool.value))
     if kind == XTK_EVENT_PAYLOAD_RANGE:
         return (p.u.range.start, p.u.range.end)
+    if kind == XTK_EVENT_PAYLOAD_RANGES:
+        ranges = []
+        if p.u.ranges.data != NULL:
+            for i in range(p.u.ranges.count):
+                ranges.append(SelRange(p.u.ranges.data[i].first, p.u.ranges.data[i].last))
+        return (ranges, p.u.ranges.lead)
     if kind == XTK_EVENT_PAYLOAD_MOVE:
         return (p.u.move.from_, p.u.move.to)
     if kind == XTK_EVENT_PAYLOAD_SCROLL:
@@ -470,7 +805,7 @@ cdef class Node:
     cdef list kids
     cdef object window
     cdef XtkChangeStamp echo
-    cdef uint32_t user_events
+    cdef uint64_t user_events
     cdef object focus
     cdef object model
     cdef object memo_key
@@ -503,8 +838,8 @@ cdef uint32_t trampoline(void *arg, const XtkEvent *ev) noexcept with gil:
             return XTK_EVENT_HANDLED
         if ev.change.revision > node.echo.revision:
             node.echo = ev.change
-        if ev.cause == XTK_EVENT_CAUSE_USER and ev.id < 32:
-            node.user_events |= 1u << ev.id
+        if ev.cause == XTK_EVENT_CAUSE_USER and ev.id < 64:
+            node.user_events |= (<uint64_t>1) << ev.id
         hook = node.handlers.get(ev.id)
         if hook is None:
             return XTK_EVENT_CONTINUE
@@ -854,8 +1189,8 @@ cdef class Recon:
         if node.user_events == 0:
             return ()
         ids = set()
-        for event in range(1, 32):
-            if node.user_events & (1u << event):
+        for event in range(1, 64):
+            if node.user_events & ((<uint64_t>1) << event):
                 n = xtk_catalog_mirrors(node.ty, event, out)
                 for i in range(n):
                     ids.add(out[i])
@@ -1102,7 +1437,7 @@ def animations_enabled():
 
 
 def set_animations(int mode):
-    flux_set_animations_override(mode)
+    flux_anim_override(mode)
 
 
 cdef El put_extra(El e, uint32_t pid, int kind, object value):
@@ -1150,7 +1485,7 @@ def set_backdrop(backdrop):
 
 
 def nav_transition(int prev, int next, mode):
-    return xtk_nav_recommended_transition(prev, next, int(mode))
+    return xtk_nav_transition(prev, next, int(mode))
 
 
 def region(key, build):

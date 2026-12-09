@@ -77,6 +77,15 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         float start
         float end
 
+    ctypedef struct XtkSelRange:
+        int32_t first
+        int32_t last
+
+    ctypedef struct XtkPayloadRanges:
+        const XtkSelRange *data
+        uint32_t count
+        int32_t lead
+
     ctypedef struct XtkPayloadWindow:
         int32_t first
         int32_t last
@@ -106,6 +115,7 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         XtkPayloadRating rating
         XtkPayloadIndexBool index_bool
         XtkPayloadRange range
+        XtkPayloadRanges ranges
         XtkPayloadWindow window
         XtkPayloadScroll scroll
         XtkPayloadMove move
@@ -191,6 +201,7 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         XTK_EVENT_PAYLOAD_RATING
         XTK_EVENT_PAYLOAD_INDEX_BOOL
         XTK_EVENT_PAYLOAD_RANGE
+        XTK_EVENT_PAYLOAD_RANGES
         XTK_EVENT_PAYLOAD_WINDOW
         XTK_EVENT_PAYLOAD_SCROLL
         XTK_EVENT_PAYLOAD_MOVE
@@ -295,7 +306,7 @@ cdef extern from "fluxent/flux_host.h" nogil:
 
 cdef extern from "fluxent/flux_theme.h" nogil:
     bint flux_animations_enabled()
-    void flux_set_animations_override(int mode)
+    void flux_anim_override(int mode)
 
 
 cdef extern from "fluxent/flux_window.h" nogil:
@@ -310,7 +321,77 @@ cdef extern from "fluxent/flux_app.h" nogil:
 
 
 cdef extern from "xtk/xtk.h" nogil:
-    int xtk_nav_recommended_transition(int prev_index, int next_index, int mode)
+    int xtk_nav_transition(int prev_index, int next_index, int mode)
+
+
+cdef extern from "xent/xent_display.h" nogil:
+    ctypedef struct XentColor:
+        uint8_t r
+        uint8_t g
+        uint8_t b
+        uint8_t a
+
+    ctypedef struct XentRect:
+        float x
+        float y
+        float w
+        float h
+
+    ctypedef struct XentLinearGrad:
+        float x0
+        float y0
+        float x1
+        float y1
+        float s0
+        float s1
+        XentColor c0
+        XentColor c1
+
+    ctypedef struct XentStrokeStyle:
+        float width
+        float miter_limit
+        float dash_offset
+        int start_cap
+        int end_cap
+        int dash_cap
+        int join
+        const float *dashes
+        uint32_t ndash
+
+    ctypedef struct XentDlBuilder:
+        pass
+
+    ctypedef struct XentDl:
+        pass
+
+    XentDlBuilder *xent_dl_begin()
+    void xent_dl_abort(XentDlBuilder *b)
+    bint xent_dl_fillrect(XentDlBuilder *b, XentRect rect, XentColor color)
+    bint xent_dl_strokerect(XentDlBuilder *b, XentRect rect, XentColor color, float width)
+    bint xent_dl_fillrrectxy(XentDlBuilder *b, XentRect rect, float rx, float ry, XentColor color)
+    bint xent_dl_strokerrectxy(XentDlBuilder *b, XentRect rect, float rx, float ry, XentColor color, float width)
+    bint xent_dl_fillrectgrad(XentDlBuilder *b, XentRect rect, const XentLinearGrad *grad)
+    bint xent_dl_fillellipse(XentDlBuilder *b, XentRect bounds, XentColor color)
+    bint xent_dl_strokeellipse(XentDlBuilder *b, XentRect bounds, XentColor color, float width, int cap)
+    bint xent_dl_strokeline(XentDlBuilder *b, float x0, float y0, float x1, float y1, XentColor color, float width, int cap)
+    uint32_t xent_dl_pathbegin(XentDlBuilder *b)
+    bint xent_dl_pathmove(XentDlBuilder *b, float x, float y)
+    bint xent_dl_pathline(XentDlBuilder *b, float x, float y)
+    bint xent_dl_pathquad(XentDlBuilder *b, float cx, float cy, float x, float y)
+    bint xent_dl_pathcubic(XentDlBuilder *b, float c1x, float c1y, float c2x, float c2y, float x, float y)
+    bint xent_dl_patharc(XentDlBuilder *b, float rx, float ry, float rot_deg, bint large_arc, bint sweep_cw, float x, float y)
+    bint xent_dl_pathclose(XentDlBuilder *b)
+    bint xent_dl_fillpath(XentDlBuilder *b, uint32_t path_idx, int rule, XentColor color)
+    bint xent_dl_fillpathgrad(XentDlBuilder *b, uint32_t path_idx, int rule, const XentLinearGrad *grad)
+    bint xent_dl_strokepath(XentDlBuilder *b, uint32_t path_idx, const XentStrokeStyle *stroke, XentColor color)
+    bint xent_dl_strokepathgrad(XentDlBuilder *b, uint32_t path_idx, const XentStrokeStyle *stroke, const XentLinearGrad *grad)
+    bint xent_dl_pushcliprect(XentDlBuilder *b, XentRect rect)
+    bint xent_dl_popclip(XentDlBuilder *b)
+    bint xent_dl_pushopacity(XentDlBuilder *b, float opacity)
+    bint xent_dl_popopacity(XentDlBuilder *b)
+    XentDl *xent_dl_end(XentDlBuilder *b)
+    void xent_dl_free(XentDl *list)
+    size_t xent_dl_encode(const XentDl *list, void *out_buf, size_t buf_cap)
 
 
 cdef extern from "fluxent/flux_host.h" nogil:

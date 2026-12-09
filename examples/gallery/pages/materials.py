@@ -44,7 +44,7 @@ def patch(card, caption, note):
 def view(s):
     cur = min(max(s.current, 0), 3)
     return xt.column(
-        common.header("Materials", "System backdrops (Mica, Mica Alt, Acrylic) applied to the real window. These are DWM materials: Fluxent asks for one, then keeps the client area transparent wherever nothing is painted."),
+        common.header("Materials", "System backdrops (Mica, Mica Alt, Acrylic) applied to the real window. These are DWM materials: FluXent asks for one, then keeps the client area transparent wherever nothing is painted."),
         common.example("Backdrop", xt.row(*[choice(s, i) for i in range(4)], gap=8, items="center", wrap="wrap")),
         xt.column(
             xt.text(f"Active: {NAMES[cur]}  ({DWM[cur]})", fontsize=13, fontweight="semi_bold"),
@@ -56,6 +56,6 @@ def view(s):
             patch(True, "Card", "Cards paint card_bg_default, which hides the material."),
             gap=12, items="stretch", fill=True,
         )),
-        xt.text("The backdrop belongs to the window, not to elements inside it: anything that paints an opaque background covers it. Requires Windows 11 22H2 (build 22621) or newer; below that Fluxent clamps the backdrop to None. Your choice is written to fluxent-gallery.ini under LOCALAPPDATA and restored on the next run.", fontsize=12),
+        xt.text("The backdrop belongs to the window, not to elements inside it: anything that paints an opaque background covers it. Requires Windows 11 22H2 (build 22621) or newer; below that FluXent clamps the backdrop to None. Your choice is written to fluxent-gallery.ini under LOCALAPPDATA and restored on the next run.", fontsize=12),
         gap=20, items="stretch",
     )

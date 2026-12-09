@@ -41,32 +41,33 @@ class Page(IntEnum):
     cat_media = 33
     image = 34
     person_picture = 35
-    motion = 36
-    cat_menus = 37
-    commandbar = 38
-    menus = 39
-    dialog = 40
-    teaching_tip = 41
-    cat_navigation = 42
-    breadcrumb = 43
-    navigation_view = 44
-    selector_bar = 45
-    tabview = 46
-    cat_status = 47
-    badge = 48
-    infobar = 49
-    progress = 50
-    tooltip = 51
-    cat_text = 52
-    autosuggest = 53
-    numberbox = 54
-    typography = 55
-    textbox = 56
-    cat_windowing = 57
-    title_bar = 58
-    materials = 59
-    drag_drop = 60
-    settings = 61
+    shapes = 36
+    motion = 37
+    cat_menus = 38
+    commandbar = 39
+    menus = 40
+    dialog = 41
+    teaching_tip = 42
+    cat_navigation = 43
+    breadcrumb = 44
+    navigation_view = 45
+    selector_bar = 46
+    tabview = 47
+    cat_status = 48
+    badge = 49
+    infobar = 50
+    progress = 51
+    tooltip = 52
+    cat_text = 53
+    autosuggest = 54
+    numberbox = 55
+    typography = 56
+    textbox = 57
+    cat_windowing = 58
+    title_bar = 59
+    materials = 60
+    drag_drop = 61
+    settings = 62
 
 
 class Entry(NamedTuple):
@@ -111,9 +112,10 @@ ENTRIES = (
     Entry(Page.split_view, NavKind.CHILD, None, "SplitView", ""),
     Entry(Page.pager, NavKind.CHILD, None, "PagerControl", ""),
     Entry(Page.scroll_bar, NavKind.CHILD, None, "ScrollBar", ""),
-    Entry(Page.cat_media, NavKind.ITEM, "SlideShow", "Media & motion", "Images decoded through WIC, PersonPicture, and motion."),
+    Entry(Page.cat_media, NavKind.ITEM, "SlideShow", "Media & motion", "Images decoded through WIC, PersonPicture, vector shapes, Canvas, and motion."),
     Entry(Page.image, NavKind.CHILD, None, "Image", ""),
     Entry(Page.person_picture, NavKind.CHILD, None, "PersonPicture", ""),
+    Entry(Page.shapes, NavKind.CHILD, None, "Shapes & Canvas", ""),
     Entry(Page.motion, NavKind.CHILD, None, "Motion", ""),
     Entry(Page.cat_menus, NavKind.ITEM, "Save", "Menus, dialogs & flyouts", "CommandBar, menus and links, ContentDialog, and TeachingTip."),
     Entry(Page.commandbar, NavKind.CHILD, None, "CommandBar", ""),
