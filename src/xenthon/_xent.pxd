@@ -301,7 +301,16 @@ cdef extern from "fluxent/flux_app.h" nogil:
 
 
 cdef extern from "fluxent/flux_host.h" nogil:
+    ctypedef enum FluxPixelFormat:
+        FLUX_PIXEL_BGRA8
+        FLUX_PIXEL_RGBA8
+        FLUX_PIXEL_BGRA8_PREMUL
+        FLUX_PIXEL_RGBA8_PREMUL
+
     XtkResource flux_image_respath(const char *path)
+    XtkResource flux_image_respixels(const void *pixels, uint32_t width, uint32_t height, uint32_t stride, FluxPixelFormat format)
+    bint flux_image_resupdate(XtkResource res, const void *pixels, uint32_t width, uint32_t height, uint32_t stride, FluxPixelFormat format)
+    void flux_image_resfree(XtkResource res)
 
 
 cdef extern from "fluxent/flux_theme.h" nogil:

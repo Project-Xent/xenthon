@@ -32,15 +32,21 @@ def static(key: object, build: Callable[[], El[Msg]], /) -> El[Msg]: ...
 def region(key: object, build: Callable[[], El[Msg]], /) -> El[Msg]: ...
 def invalidate(key: object, /) -> bool: ...
 def set_backdrop(backdrop: Backdrop | int, /) -> bool: ...
+class PixelFormat(IntEnum):
+    BGRA8: int
+    RGBA8: int
+    BGRA8_PREMUL: int
+    RGBA8_PREMUL: int
 def image_source(path: str, /) -> int: ...
+def image_pixels(pixels: bytes | bytearray | memoryview, width: int, height: int, stride: int = 0, format: PixelFormat | int = PixelFormat.BGRA8, /) -> int: ...
+def image_pixels_update(res: int, pixels: bytes | bytearray | memoryview, width: int, height: int, stride: int = 0, format: PixelFormat | int = PixelFormat.BGRA8, /) -> bool: ...
+def image_pixels_free(res: int, /) -> None: ...
 def animations_enabled() -> bool: ...
 def set_animations(mode: int, /) -> None: ...
 def styled(el: El[Msg], *, bg: int | None = None, border: int | None = None, radius: float | None = None, border_w: float | None = None, opacity: float | None = None, tx: float | None = None, ty: float | None = None, sx: float | None = None, sy: float | None = None, rot: float | None = None) -> El[Msg]: ...
 def motion(el: El[Msg], *, implicit_mask: int = 0, opacity_dur: float = 0, transform_dur: float = 0, brush_dur: float = 0, enter_exit: ThemeTransitionKind | int | None = None) -> El[Msg]: ...
 def connected(el: El[Msg], key: str, kind: ConnectedKind | int, /) -> El[Msg]: ...
 def connected_coord(el: El[Msg], key: str, /) -> El[Msg]: ...
-def nav_transition(prev: int, next: int, mode: NavPaneMode | int, /) -> int: ...
-def set_backdrop(backdrop: Backdrop | int, /) -> bool: ...
 def nav_transition(prev: int, next: int, mode: NavPaneMode | int, /) -> int: ...
 
 
@@ -132,10 +138,28 @@ class ButtonStyle(IntEnum):
     ACCENT: int
 
 
+class CalendarDisplayMode(IntEnum):
+    MONTH: int
+    YEAR: int
+    DECADE: int
+
+
 class CalendarMode(IntEnum):
     SINGLE: int
     NONE: int
     MULTIPLE: int
+
+
+class Casing(IntEnum):
+    NORMAL: int
+    LOWER: int
+    UPPER: int
+
+
+class ClickMode(IntEnum):
+    RELEASE: int
+    PRESS: int
+    HOVER: int
 
 
 class Clock(IntEnum):
@@ -164,14 +188,54 @@ class DropOperation(IntEnum):
     LINK: int
 
 
+class DynamicOverflowAction(IntEnum):
+    ADDING: int
+    REMOVING: int
+
+
 class ElementLabel(IntEnum):
     DEFAULT: int
     COLLAPSED: int
 
 
+class ExpandDirection(IntEnum):
+    DOWN: int
+    UP: int
+
+
 class FillRule(IntEnum):
     EVENODD: int
     NONZERO: int
+
+
+class FlyoutPlacement(IntEnum):
+    TOP: int
+    BOTTOM: int
+    LEFT: int
+    RIGHT: int
+    FULL: int
+    TOP_EDGE_LEFT: int
+    TOP_EDGE_RIGHT: int
+    BOTTOM_EDGE_LEFT: int
+    BOTTOM_EDGE_RIGHT: int
+    LEFT_EDGE_TOP: int
+    LEFT_EDGE_BOTTOM: int
+    RIGHT_EDGE_TOP: int
+    RIGHT_EDGE_BOTTOM: int
+    AUTO: int
+
+
+class FlyoutShowMode(IntEnum):
+    AUTO: int
+    STANDARD: int
+    TRANSIENT: int
+    TRANSIENT_DISMISS_ON_MOVE_AWAY: int
+
+
+class FontStyle(IntEnum):
+    NORMAL: int
+    OBLIQUE: int
+    ITALIC: int
 
 
 class FontWeight(IntEnum):
@@ -327,6 +391,12 @@ class Landmark(IntEnum):
     SEARCH: int
 
 
+class LightDismissOverlay(IntEnum):
+    AUTO: int
+    ON: int
+    OFF: int
+
+
 class LineCap(IntEnum):
     FLAT: int
     ROUND: int
@@ -353,10 +423,22 @@ class LiveSetting(IntEnum):
     ASSERTIVE: int
 
 
+class MenuItemKind(IntEnum):
+    NORMAL: int
+    TOGGLE: int
+    RADIO: int
+
+
 class NavBackButton(IntEnum):
     AUTO: int
     VISIBLE: int
     COLLAPSED: int
+
+
+class NavDisplayMode(IntEnum):
+    MINIMAL: int
+    COMPACT: int
+    EXPANDED: int
 
 
 class NavKind(IntEnum):
@@ -401,6 +483,11 @@ class NavTransitionKind(IntEnum):
     SUPPRESS: int
 
 
+class NumberValidation(IntEnum):
+    OVERWRITE: int
+    DISABLED: int
+
+
 class OverflowButton(IntEnum):
     AUTO: int
     VISIBLE: int
@@ -426,6 +513,11 @@ class PipsNavVis(IntEnum):
     ON_HOVER: int
 
 
+class PipsWrap(IntEnum):
+    NONE: int
+    WRAP: int
+
+
 class ProgressState(IntEnum):
     NORMAL: int
     PAUSED: int
@@ -439,10 +531,29 @@ class PullDirection(IntEnum):
     BOTTOM_TO_TOP: int
 
 
+class RevealMode(IntEnum):
+    PEEK: int
+    HIDDEN: int
+    VISIBLE: int
+
+
 class ScrollBarIndicator(IntEnum):
     NONE: int
     TOUCH: int
     MOUSE: int
+
+
+class ScrollBarVis(IntEnum):
+    AUTO: int
+    VISIBLE: int
+    HIDDEN: int
+    DISABLED: int
+
+
+class ScrollMode(IntEnum):
+    ENABLED: int
+    DISABLED: int
+    AUTO: int
 
 
 class SliderSnap(IntEnum):
@@ -460,6 +571,20 @@ class Spectrum(IntEnum):
     HUE_SATURATION: int
     HUE_VALUE: int
     SATURATION_VALUE: int
+    VALUE_HUE: int
+    SATURATION_HUE: int
+    VALUE_SATURATION: int
+
+
+class SpectrumShape(IntEnum):
+    BOX: int
+    RING: int
+
+
+class SpinPlacement(IntEnum):
+    HIDDEN: int
+    COMPACT: int
+    INLINE: int
 
 
 class SplitViewDisplayMode(IntEnum):
@@ -486,10 +611,28 @@ class Stretch(IntEnum):
     UNIFORM_TO_FILL: int
 
 
+class TabCloseOverlay(IntEnum):
+    AUTO: int
+    ON_HOVER: int
+    ALWAYS: int
+
+
 class TabNav(IntEnum):
     LOCAL: int
     CYCLE: int
     ONCE: int
+
+
+class TabWidthMode(IntEnum):
+    EQUAL: int
+    SIZE_TO_CONTENT: int
+    COMPACT: int
+
+
+class TeachTipHeroPlacement(IntEnum):
+    AUTO: int
+    TOP: int
+    BOTTOM: int
 
 
 class TeachingTipPlacement(IntEnum):
@@ -558,6 +701,12 @@ class TreeSelMode(IntEnum):
     SINGLE: int
     NONE: int
     MULTIPLE: int
+
+
+class VerticalTipPlacement(IntEnum):
+    RIGHT: int
+    LEFT: int
+    NONE: int
 
 
 Key = KeyCode
@@ -633,6 +782,8 @@ def text(
     lang: str | None = None,
     fontsize: float | None = None,
     fontweight: FontWeight | Literal["inherit", "thin", "extra_light", "light", "regular", "medium", "semi_bold", "bold", "extra_bold", "black"] | None = None,
+    fontstyle: FontStyle | Literal["normal", "oblique", "italic"] | None = None,
+    decorations: int | None = None,
     textalign: TextAlign | Literal["left", "center", "right", "justify"] | None = None,
     fg: int | None = None,
     maxlines: int | None = None,
@@ -672,6 +823,7 @@ def button(
     enabled: bool | None = None,
     icon: str | None = None,
     style: ButtonStyle | Literal["standard", "subtle", "text", "accent"] | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -704,6 +856,7 @@ def toggle(
     lang: str | None = None,
     enabled: bool | None = None,
     checked: bool | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -739,6 +892,7 @@ def checkbox(
     checked: bool | None = None,
     indeterminate: bool | None = None,
     threestate: bool | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -773,6 +927,8 @@ def radio(
     lang: str | None = None,
     enabled: bool | None = None,
     checked: bool | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
+    groupname: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -805,6 +961,10 @@ def toggleswitch(
     lang: str | None = None,
     enabled: bool | None = None,
     checked: bool | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
+    header: str | None = None,
+    oncontent: str | None = None,
+    offcontent: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -848,6 +1008,10 @@ def slider(
     range: bool | None = None,
     rangestart: float | None = None,
     rangeend: float | None = None,
+    reversed: bool | None = None,
+    thumbtip: bool | None = None,
+    vtip: VerticalTipPlacement | Literal["right", "left", "none"] | None = None,
+    header: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -858,6 +1022,8 @@ def slider(
     a11y: A11y | None = None,
     on_change: Msg | Callable[[float], Msg] | None = None,
     on_range: Msg | Callable[[float, float], Msg] | None = None,
+    on_thumbstart: Msg | Callable[[int], Msg] | None = None,
+    on_thumbend: Msg | Callable[[int], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -883,6 +1049,14 @@ def textbox(
     enabled: bool | None = None,
     multiline: bool | None = None,
     readonly: bool | None = None,
+    header: str | None = None,
+    description: str | None = None,
+    maxlength: int | None = None,
+    textalign: TextAlign | Literal["left", "center", "right", "justify"] | None = None,
+    textwrap: bool | None = None,
+    casing: Casing | Literal["normal", "lower", "upper"] | None = None,
+    selstart: int | None = None,
+    sellength: int | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -892,6 +1066,8 @@ def textbox(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_change: Msg | Callable[[str], Msg] | None = None,
+    on_selection: Msg | Callable[[float, float], Msg] | None = None,
+    on_paste: Msg | Callable[[str], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -926,6 +1102,12 @@ def scroll(
     wrap: FlexWrap | Literal["no_wrap", "wrap"] | None = None,
     x: float | None = None,
     y: float | None = None,
+    hbar: ScrollBarVis | Literal["auto", "visible", "hidden", "disabled"] | None = None,
+    vbar: ScrollBarVis | Literal["auto", "visible", "hidden", "disabled"] | None = None,
+    hmode: ScrollMode | Literal["enabled", "disabled", "auto"] | None = None,
+    vmode: ScrollMode | Literal["enabled", "disabled", "auto"] | None = None,
+    hanchor: float | None = None,
+    vanchor: float | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -939,6 +1121,7 @@ def scroll(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_scroll: Msg | Callable[[ScrollPos], Msg] | None = None,
+    on_scrollend: Msg | Callable[[ScrollPos], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -1043,6 +1226,9 @@ def list(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    multicheck: bool | None = None,
+    followfocus: bool | None = None,
+    cachelen: float | None = None,
     contentw: float | None = None,
     x: float | None = None,
     y: float | None = None,
@@ -1222,6 +1408,11 @@ def password(
     tip: str | None = None,
     lang: str | None = None,
     enabled: bool | None = None,
+    header: str | None = None,
+    description: str | None = None,
+    maxlength: int | None = None,
+    passwordchar: str | None = None,
+    reveal: RevealMode | Literal["peek", "hidden", "visible"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1255,7 +1446,15 @@ def number(
     min: float | None = None,
     max: float | None = None,
     step: float | None = None,
-    hidespin: bool | None = None,
+    spin: SpinPlacement | Literal["hidden", "compact", "inline"] | None = None,
+    largestep: float | None = None,
+    validation: NumberValidation | Literal["overwrite", "disabled"] | None = None,
+    wrapenabled: bool | None = None,
+    expression: bool | None = None,
+    placeholder: str | None = None,
+    textalign: TextAlign | Literal["left", "center", "right", "justify"] | None = None,
+    header: str | None = None,
+    description: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1288,6 +1487,7 @@ def link(
     lang: str | None = None,
     enabled: bool | None = None,
     url: str | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1321,6 +1521,9 @@ def repeat(
     enabled: bool | None = None,
     icon: str | None = None,
     style: ButtonStyle | Literal["standard", "subtle", "text", "accent"] | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
+    delay: int | None = None,
+    interval: int | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1416,6 +1619,13 @@ def tooltip(
     lang: str | None = None,
     open: bool | None = None,
     enabled: bool | None = None,
+    placement: FlyoutPlacement | Literal["top", "bottom", "left", "right", "full", "top_edge_left", "top_edge_right", "bottom_edge_left", "bottom_edge_right", "left_edge_top", "left_edge_bottom", "right_edge_top", "right_edge_bottom", "auto"] | None = None,
+    showmode: FlyoutShowMode | Literal["auto", "standard", "transient", "transient_dismiss_on_move_away"] | None = None,
+    overlaymode: LightDismissOverlay | Literal["auto", "on", "off"] | None = None,
+    openanim: bool | None = None,
+    offsetx: float | None = None,
+    offsety: float | None = None,
+    targetid: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1424,6 +1634,8 @@ def tooltip(
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_opened: Msg | None = None,
+    on_closed: Msg | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -1446,6 +1658,13 @@ def flyout(
     lang: str | None = None,
     open: bool | None = None,
     enabled: bool | None = None,
+    placement: FlyoutPlacement | Literal["top", "bottom", "left", "right", "full", "top_edge_left", "top_edge_right", "bottom_edge_left", "bottom_edge_right", "left_edge_top", "left_edge_bottom", "right_edge_top", "right_edge_bottom", "auto"] | None = None,
+    showmode: FlyoutShowMode | Literal["auto", "standard", "transient", "transient_dismiss_on_move_away"] | None = None,
+    overlaymode: LightDismissOverlay | Literal["auto", "on", "off"] | None = None,
+    openanim: bool | None = None,
+    offsetx: float | None = None,
+    offsety: float | None = None,
+    targetid: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1454,6 +1673,10 @@ def flyout(
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_opening: Msg | None = None,
+    on_opened: Msg | None = None,
+    on_closing: Msg | None = None,
+    on_closed: Msg | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -1476,6 +1699,13 @@ def menufly(
     lang: str | None = None,
     open: bool | None = None,
     enabled: bool | None = None,
+    placement: FlyoutPlacement | Literal["top", "bottom", "left", "right", "full", "top_edge_left", "top_edge_right", "bottom_edge_left", "bottom_edge_right", "left_edge_top", "left_edge_bottom", "right_edge_top", "right_edge_bottom", "auto"] | None = None,
+    showmode: FlyoutShowMode | Literal["auto", "standard", "transient", "transient_dismiss_on_move_away"] | None = None,
+    overlaymode: LightDismissOverlay | Literal["auto", "on", "off"] | None = None,
+    openanim: bool | None = None,
+    offsetx: float | None = None,
+    offsety: float | None = None,
+    targetid: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1484,6 +1714,10 @@ def menufly(
     my: float | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
+    on_opening: Msg | None = None,
+    on_opened: Msg | None = None,
+    on_closing: Msg | None = None,
+    on_closed: Msg | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -1508,6 +1742,7 @@ def dropdown(
     enabled: bool | None = None,
     icon: str | None = None,
     style: ButtonStyle | Literal["standard", "subtle", "text", "accent"] | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1542,6 +1777,7 @@ def split(
     enabled: bool | None = None,
     icon: str | None = None,
     style: ButtonStyle | Literal["standard", "subtle", "text", "accent"] | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1577,6 +1813,11 @@ def combo(
     sel: int | None = None,
     text: str | None = None,
     editable: bool | None = None,
+    open: bool | None = None,
+    maxdropdownh: float | None = None,
+    textsearch: bool | None = None,
+    header: str | None = None,
+    description: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1588,6 +1829,7 @@ def combo(
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
     on_submit: Msg | Callable[[str], Msg] | None = None,
+    on_open: Msg | Callable[[bool], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     items: Sequence[str] | None = None,
@@ -1612,6 +1854,7 @@ def expander(
     lang: str | None = None,
     expanded: bool | None = None,
     contenth: float | None = None,
+    direction: ExpandDirection | Literal["down", "up"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1621,6 +1864,8 @@ def expander(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_toggle: Msg | Callable[[bool], Msg] | None = None,
+    on_expanding: Msg | None = None,
+    on_collapsed: Msg | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -1645,6 +1890,10 @@ def exphead(
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    checked: bool | None = None,
+    menukind: MenuItemKind | Literal["normal", "toggle", "radio"] | None = None,
+    groupname: str | None = None,
+    accel: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1729,6 +1978,10 @@ def infobar(
     lang: str | None = None,
     severity: InfoBarSeverity | Literal["informational", "success", "warning", "error"] | None = None,
     closable: bool | None = None,
+    open: bool | None = None,
+    iconvisible: bool | None = None,
+    icon: str | None = None,
+    action: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1738,6 +1991,10 @@ def infobar(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_close: Msg | Callable[[int], Msg] | None = None,
+    on_invoke: Msg | None = None,
+    on_opened: Msg | None = None,
+    on_closing: Msg | None = None,
+    on_closed: Msg | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -1766,6 +2023,11 @@ def dialog(
     contenth: float | None = None,
     default_button: DialogButton | Literal["none", "primary", "secondary", "close"] | None = None,
     open: bool | None = None,
+    primary_enabled: bool | None = None,
+    secondary_enabled: bool | None = None,
+    full_size: bool | None = None,
+    closable: bool | None = None,
+    defer_close: bool | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1776,6 +2038,8 @@ def dialog(
     a11y: A11y | None = None,
     on_close: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_opened: Msg | None = None,
+    on_closing: Msg | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -1881,6 +2145,10 @@ def menuitem(
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    checked: bool | None = None,
+    menukind: MenuItemKind | Literal["normal", "toggle", "radio"] | None = None,
+    groupname: str | None = None,
+    accel: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1890,6 +2158,7 @@ def menuitem(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
+    on_change: Msg | Callable[[bool], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -1917,6 +2186,12 @@ def nav(
     always_show_header: bool | None = None,
     back_button: NavBackButton | Literal["auto", "visible", "collapsed"] | None = None,
     back_enabled: bool | None = None,
+    showtoggle: bool | None = None,
+    openlen: float | None = None,
+    compactlen: float | None = None,
+    compactthresh: float | None = None,
+    expandedthresh: float | None = None,
+    followfocus: bool | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -1928,6 +2203,12 @@ def nav(
     on_select: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
     on_backrequested: Msg | None = None,
+    on_expand: Msg | Callable[[int, bool], Msg] | None = None,
+    on_opening: Msg | None = None,
+    on_opened: Msg | None = None,
+    on_closing: Msg | None = None,
+    on_closed: Msg | None = None,
+    on_displaychanged: Msg | Callable[[int], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     items: Sequence[NavKind | tuple[NavKind, str | None, str | None]] | None = None,
@@ -1956,6 +2237,10 @@ def navitem(
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    checked: bool | None = None,
+    menukind: MenuItemKind | Literal["normal", "toggle", "radio"] | None = None,
+    groupname: str | None = None,
+    accel: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2026,6 +2311,10 @@ def tabitem(
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    checked: bool | None = None,
+    menukind: MenuItemKind | Literal["normal", "toggle", "radio"] | None = None,
+    groupname: str | None = None,
+    accel: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2059,6 +2348,10 @@ def listitem(
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    checked: bool | None = None,
+    menukind: MenuItemKind | Literal["normal", "toggle", "radio"] | None = None,
+    groupname: str | None = None,
+    accel: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2096,6 +2389,9 @@ def listbox(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    multicheck: bool | None = None,
+    followfocus: bool | None = None,
+    cachelen: float | None = None,
     contentw: float | None = None,
     x: float | None = None,
     y: float | None = None,
@@ -2143,6 +2439,9 @@ def gridview(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    multicheck: bool | None = None,
+    followfocus: bool | None = None,
+    cachelen: float | None = None,
     contentw: float | None = None,
     x: float | None = None,
     y: float | None = None,
@@ -2190,6 +2489,9 @@ def repeater(
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     first: int | None = None,
     rectsel: bool | None = None,
+    multicheck: bool | None = None,
+    followfocus: bool | None = None,
+    cachelen: float | None = None,
     contentw: float | None = None,
     x: float | None = None,
     y: float | None = None,
@@ -2231,6 +2533,9 @@ def itemsview(
     ncol: int | None = None,
     mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
     invoked: bool | None = None,
+    multicheck: bool | None = None,
+    followfocus: bool | None = None,
+    cachelen: float | None = None,
     first: int | None = None,
     gap: float | None = None,
     contentw: float | None = None,
@@ -2306,6 +2611,9 @@ def pips(
     dir: StackDirection | Literal["column", "row"] | None = None,
     maxvisible: int | None = None,
     nav: PipsNavVis | Literal["collapsed", "visible", "on_hover"] | None = None,
+    wrap: PipsWrap | Literal["none", "wrap"] | None = None,
+    prevvis: PipsNavVis | Literal["collapsed", "visible", "on_hover"] | None = None,
+    nextvis: PipsNavVis | Literal["collapsed", "visible", "on_hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2340,6 +2648,11 @@ def suggest(
     lang: str | None = None,
     enabled: bool | None = None,
     icon: str | None = None,
+    open: bool | None = None,
+    maxlist: float | None = None,
+    updatetext: bool | None = None,
+    header: str | None = None,
+    description: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2351,6 +2664,7 @@ def suggest(
     on_change: Msg | Callable[[str], Msg] | None = None,
     on_query: Msg | Callable[[str, int], Msg] | None = None,
     on_select: Msg | Callable[[int], Msg] | None = None,
+    on_open: Msg | Callable[[bool], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     items: Sequence[str] | None = None,
@@ -2375,6 +2689,7 @@ def togglesplit(
     lang: str | None = None,
     enabled: bool | None = None,
     checked: bool | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2449,6 +2764,18 @@ def rating(
     initial: int | None = None,
     clear: bool | None = None,
     readonly: bool | None = None,
+    glyph: str | None = None,
+    unsetglyph: str | None = None,
+    image: int | None = None,
+    unsetimage: int | None = None,
+    placeholderglyph: str | None = None,
+    placeholderimage: int | None = None,
+    hoverglyph: str | None = None,
+    hoverimage: int | None = None,
+    hoverplaceholderglyph: str | None = None,
+    hoverplaceholderimage: int | None = None,
+    disabledglyph: str | None = None,
+    disabledimage: int | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2517,6 +2844,10 @@ def selectoritem(
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    checked: bool | None = None,
+    menukind: MenuItemKind | Literal["normal", "toggle", "radio"] | None = None,
+    groupname: str | None = None,
+    accel: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2584,6 +2915,10 @@ def crumb(
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    checked: bool | None = None,
+    menukind: MenuItemKind | Literal["normal", "toggle", "radio"] | None = None,
+    groupname: str | None = None,
+    accel: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2625,6 +2960,8 @@ def teachtip(
     lightdismiss: bool | None = None,
     tail: TeachingTipTail | Literal["auto", "visible", "collapsed"] | None = None,
     placementmargin: float | None = None,
+    constrain: bool | None = None,
+    heroplacement: TeachTipHeroPlacement | Literal["auto", "top", "bottom"] | None = None,
     open: bool | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
@@ -2636,6 +2973,8 @@ def teachtip(
     a11y: A11y | None = None,
     on_close: Msg | Callable[[int], Msg] | None = None,
     on_invoke: Msg | None = None,
+    on_opened: Msg | None = None,
+    on_closing: Msg | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -2659,10 +2998,17 @@ def tree(
     sel: int | None = None,
     nitem: int | None = None,
     itemh: float | None = None,
+    first: int | None = None,
+    expandedglyph: str | None = None,
+    collapsedglyph: str | None = None,
+    contentw: float | None = None,
+    x: float | None = None,
+    y: float | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     mode: TreeSelMode | Literal["single", "none", "multiple"] | None = None,
+    cells: int | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -2671,8 +3017,11 @@ def tree(
     on_invoke: Msg | Callable[[int], Msg] | None = None,
     on_expand: Msg | Callable[[int, bool], Msg] | None = None,
     on_select: Msg | Callable[[int, bool], Msg] | None = None,
+    on_scroll: Msg | Callable[[ScrollPos], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    item: Callable[[int], El[Msg]] | None = None,
+    virtual: Items[Msg] | None = None,
     items: Sequence[TreeNode] | None = None,
 ) -> El[Msg]: ...
 
@@ -2697,6 +3046,10 @@ def treeitem(
     enabled: bool | None = None,
     selected: bool | None = None,
     expanded: bool | None = None,
+    checked: bool | None = None,
+    menukind: MenuItemKind | Literal["normal", "toggle", "radio"] | None = None,
+    groupname: str | None = None,
+    accel: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2848,6 +3201,7 @@ def splitview(
     placement: SplitViewPanePlacement | Literal["left", "right"] | None = None,
     openlen: float | None = None,
     compactlen: float | None = None,
+    overlaymode: LightDismissOverlay | Literal["auto", "on", "off"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -2861,6 +3215,10 @@ def splitview(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_open: Msg | Callable[[bool], Msg] | None = None,
+    on_opening: Msg | None = None,
+    on_opened: Msg | None = None,
+    on_closing: Msg | None = None,
+    on_closed: Msg | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -2989,6 +3347,7 @@ def titlebar(
     lang: str | None = None,
     subtitle: str | None = None,
     icon: str | None = None,
+    iconimage: int | None = None,
     showback: bool | None = None,
     backdisabled: bool | None = None,
     showtoggle: bool | None = None,
@@ -3101,6 +3460,13 @@ def datepicker(
     date: int | None = None,
     minyear: int | None = None,
     maxyear: int | None = None,
+    dayvisible: bool | None = None,
+    monthvisible: bool | None = None,
+    yearvisible: bool | None = None,
+    dayformat: str | None = None,
+    monthformat: str | None = None,
+    yearformat: str | None = None,
+    calendarid: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -3165,9 +3531,15 @@ def calendar(
     enabled: bool | None = None,
     date: int | None = None,
     mode: CalendarMode | Literal["single", "none", "multiple"] | None = None,
+    display: CalendarDisplayMode | Literal["month", "year", "decade"] | None = None,
     mindate: int | None = None,
     maxdate: int | None = None,
     firstday: int | None = None,
+    weeks: int | None = None,
+    outofscope: bool | None = None,
+    todayhighlighted: bool | None = None,
+    grouplabel: bool | None = None,
+    dayofweekformat: str | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -3177,8 +3549,11 @@ def calendar(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_date: Msg | Callable[[int, bool], Msg] | None = None,
+    on_displaychanged: Msg | Callable[[int], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    virtual: Items[Msg] | None = None,
+    groups: tuple[Sequence[int], Callable[[int], El[Msg]]] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -3198,9 +3573,25 @@ def colorpicker(
     lang: str | None = None,
     enabled: bool | None = None,
     color: int | None = None,
+    prevcolor: int | None = None,
+    hasprevcolor: bool | None = None,
     alpha: bool | None = None,
     morebutton: bool | None = None,
-    spectrum: Spectrum | Literal["hue_saturation", "hue_value", "saturation_value"] | None = None,
+    spectrumvis: bool | None = None,
+    previewvis: bool | None = None,
+    slidervis: bool | None = None,
+    alphaslidervis: bool | None = None,
+    channelinputvis: bool | None = None,
+    alphainputvis: bool | None = None,
+    hexinputvis: bool | None = None,
+    spectrum: Spectrum | Literal["hue_saturation", "hue_value", "saturation_value", "value_hue", "saturation_hue", "value_saturation"] | None = None,
+    spectrumshape: SpectrumShape | Literal["box", "ring"] | None = None,
+    minhue: int | None = None,
+    maxhue: int | None = None,
+    minsat: int | None = None,
+    maxsat: int | None = None,
+    minval: int | None = None,
+    maxval: int | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -3257,12 +3648,20 @@ def colitem(
     tip: str | None = None,
     lang: str | None = None,
     textalign: TextAlign | Literal["left", "center", "right", "justify"] | None = None,
+    pl: float | None = None,
+    pt: float | None = None,
+    pr: float | None = None,
+    pb: float | None = None,
     enabled: bool | None = None,
     resizable: bool | None = None,
     sort: SortDirection | Literal["none", "ascending", "descending"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    p: float | None = None,
+    px: float | None = None,
+    py: float | None = None,
+    padding: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_invoke: Msg | None = None,
     on_resize: Msg | Callable[[float], Msg] | None = None,
@@ -3294,6 +3693,7 @@ def commandbar(
     labels: LabelPosition | Literal["bottom", "right", "collapsed"] | None = None,
     more: OverflowButton | Literal["auto", "visible", "collapsed"] | None = None,
     dynamic: bool | None = None,
+    flat: bool | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -3303,6 +3703,11 @@ def commandbar(
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_open: Msg | Callable[[bool], Msg] | None = None,
+    on_opening: Msg | None = None,
+    on_opened: Msg | None = None,
+    on_closing: Msg | None = None,
+    on_closed: Msg | None = None,
+    on_overflowchanging: Msg | Callable[[int], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -3330,6 +3735,7 @@ def appbarbutton(
     accel: str | None = None,
     secondary: bool | None = None,
     order: int | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -3367,6 +3773,7 @@ def appbartoggle(
     checked: bool | None = None,
     secondary: bool | None = None,
     order: int | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -3403,6 +3810,44 @@ def appbarsep(
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
+    margin: tuple[float, float, float, float] | None = None,
+    a11y: A11y | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+) -> El[Msg]: ...
+
+
+def appbarelement(
+    *children: El[Msg] | None,
+    key: int | str | None = None,
+    focus: bool | int | str | None = None,
+    w: float | None = None,
+    h: float | None = None,
+    grow: float | None = None,
+    alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
+    ml: float | None = None,
+    mt: float | None = None,
+    mr: float | None = None,
+    mb: float | None = None,
+    pl: float | None = None,
+    pt: float | None = None,
+    pr: float | None = None,
+    pb: float | None = None,
+    tip: str | None = None,
+    lang: str | None = None,
+    enabled: bool | None = None,
+    secondary: bool | None = None,
+    order: int | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    p: float | None = None,
+    px: float | None = None,
+    py: float | None = None,
+    m: float | None = None,
+    mx: float | None = None,
+    my: float | None = None,
+    padding: tuple[float, float, float, float] | None = None,
     margin: tuple[float, float, float, float] | None = None,
     a11y: A11y | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
@@ -3882,6 +4327,7 @@ def iconbutton(
     enabled: bool | None = None,
     icon: str | None = None,
     style: ButtonStyle | Literal["standard", "subtle", "text", "accent"] | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -3912,6 +4358,7 @@ def icontoggle(
     lang: str | None = None,
     enabled: bool | None = None,
     checked: bool | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -3947,6 +4394,7 @@ def iconappbarbutton(
     accel: str | None = None,
     secondary: bool | None = None,
     order: int | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
@@ -3982,6 +4430,7 @@ def iconappbartoggle(
     checked: bool | None = None,
     secondary: bool | None = None,
     order: int | None = None,
+    clickmode: ClickMode | Literal["release", "press", "hover"] | None = None,
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,

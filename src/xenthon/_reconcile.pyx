@@ -557,9 +557,14 @@ cdef bint put_model(El e, Spec spec, str name, object value) except -1:
     return False
 
 
-cdef void put_virtual(El e, dict props, Items value) except *:
-    e.items = (value.count, value.item)
-    props[XTK_PROP_ITEM_COUNT] = (XTK_PROP_ITEM_COUNT, K_I32, min(int(value.count), 2147483647))
+cdef void put_virtual(El e, dict props, object value) except *:
+    if callable(value) and not isinstance(value, Items):
+        e.items = (0, value)
+        return
+    cdef Items items_val = <Items>value
+    e.items = (items_val.count, items_val.item)
+    if e.ty != XTK_CTRL_TREE:
+        props[XTK_PROP_ITEM_COUNT] = (XTK_PROP_ITEM_COUNT, K_I32, min(int(items_val.count), 2147483647))
 
 
 cdef void put_groups(El e, dict props, object value) except *:
@@ -574,7 +579,7 @@ cdef void put_kw(El e, Spec spec, dict props, str name, object value) except *:
         e.key = value
     elif name == "focus":
         e.focus = value
-    elif name == "virtual" and spec.virtual:
+    elif (name == "virtual" or (name == "item" and e.ty == XTK_CTRL_TREE)) and spec.virtual:
         put_virtual(e, props, value)
     elif name == "groups" and spec.virtual:
         put_groups(e, props, value)
@@ -1037,6 +1042,15 @@ def group_row(counts, row):
     return -1, row + item
 
 
+cdef int tree_flat_count(object nodes):
+    cdef int total = 0
+    for node in nodes:
+        total += 1
+        if node.expanded and node.children:
+            total += tree_flat_count(node.children)
+    return total
+
+
 cdef class Recon:
     cdef Runtime rt
     cdef XtkTxn *txn
@@ -1054,12 +1068,30 @@ cdef class Recon:
     cdef El realize(self, El e, object window):
         if e.items is None:
             return e
+        cdef El out = blank(e.ty)
+        cdef uint32_t row_ty = XTK_CTRL_TREEITEM if e.ty == XTK_CTRL_TREE else XTK_CTRL_LISTITEM
+        is_tree = e.ty == XTK_CTRL_TREE
         count, item = e.items
-        groups = e.groups
-        total = count
-        if groups is not None:
-            total = sum(groups[0])
-            count = total + len(groups[0])
+        groups = None if is_tree else e.groups
+        if is_tree:
+            total = tree_flat_count(e.model[1]) if (e.model is not None and e.model[0] == "tree") else 0
+            count = total
+        else:
+            total = count
+            if groups is not None:
+                total = sum(groups[0])
+                count = total + len(groups[0])
+        if count <= 0:
+            out.key = e.key
+            out.handlers = e.handlers
+            out.items = e.items
+            out.groups = groups
+            out.focus = e.focus
+            out.model = e.model
+            out.props = [p for p in e.props if p[0] != XTK_PROP_REALIZED_FIRST]
+            out.props.append((XTK_PROP_REALIZED_FIRST, K_I32, 0))
+            out.kids = list(e.kids)
+            return out
         height = 600.0
         item_h = 40.0
         for pid, kind, value in e.props:
@@ -1075,7 +1107,6 @@ cdef class Recon:
             if groups is None:
                 first -= first % max(lanes, 1)
         first = max(first, 0)
-        cdef El out = blank(e.ty)
         out.key = e.key
         out.handlers = e.handlers
         out.items = e.items
@@ -1090,7 +1121,7 @@ cdef class Recon:
         span = max(last - first + 1, 1)
         if groups is None:
             for i in range(first, last + 1):
-                out.kids.append(self.item_row(item, i, i, span))
+                out.kids.append(self.item_row(item, row_ty, i, i, span))
             return out
         counts, header = groups
         group, at = group_row(counts, first)
@@ -1098,11 +1129,11 @@ cdef class Recon:
             out.kids.append(self.header_row(header, group))
         for i in range(first, last + 1):
             group, at = group_row(counts, i)
-            out.kids.append(self.header_row(header, group) if at < 0 else self.item_row(item, i, at, span))
+            out.kids.append(self.header_row(header, group) if at < 0 else self.item_row(item, row_ty, i, at, span))
         return out
 
-    cdef El item_row(self, object item, int row_index, int item_index, int span):
-        cdef El row = blank(XTK_CTRL_LISTITEM)
+    cdef El item_row(self, object item, uint32_t row_ty, int row_index, int item_index, int span):
+        cdef El row = blank(row_ty)
         row.key = row_index % span
         row.kids = [item(item_index)]
         return row
@@ -1428,8 +1459,43 @@ cdef void wake_cb(void *ctx) noexcept nogil:
     flux_app_redraw(<FluxApp *>ctx)
 
 
+class PixelFormat(IntEnum):
+    BGRA8 = FLUX_PIXEL_BGRA8
+    RGBA8 = FLUX_PIXEL_RGBA8
+    BGRA8_PREMUL = FLUX_PIXEL_BGRA8_PREMUL
+    RGBA8_PREMUL = FLUX_PIXEL_RGBA8_PREMUL
+
+
 def image_source(str path):
     return flux_image_respath(path.encode("utf-8"))
+
+
+def _check_pixels(const uint8_t[::1] view, uint32_t width, uint32_t height, uint32_t stride):
+    if width == 0 or height == 0:
+        raise ValueError("width and height must be positive")
+    cdef size_t row = <size_t>width * 4
+    cdef size_t s = row if stride == 0 else <size_t>stride
+    if s < row:
+        raise ValueError("stride smaller than width * 4")
+    cdef size_t need = (<size_t>(height - 1)) * s + row
+    if <size_t>view.shape[0] < need:
+        raise ValueError("pixel buffer shorter than required stride * height")
+
+
+def image_pixels(pixels, uint32_t width, uint32_t height, uint32_t stride=0, int format=FLUX_PIXEL_BGRA8):
+    cdef const uint8_t[::1] view = pixels
+    _check_pixels(view, width, height, stride)
+    return flux_image_respixels(&view[0], width, height, stride, <FluxPixelFormat>format)
+
+
+def image_pixels_update(uint64_t res, pixels, uint32_t width, uint32_t height, uint32_t stride=0, int format=FLUX_PIXEL_BGRA8):
+    cdef const uint8_t[::1] view = pixels
+    _check_pixels(view, width, height, stride)
+    return bool(flux_image_resupdate(res, &view[0], width, height, stride, <FluxPixelFormat>format))
+
+
+def image_pixels_free(uint64_t res):
+    flux_image_resfree(res)
 
 
 def animations_enabled():
