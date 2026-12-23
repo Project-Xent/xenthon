@@ -1444,7 +1444,6 @@ cdef class Runtime:
     cdef public list queue
     cdef public list calls
     cdef public bint dirty
-    cdef public dict regions
     cdef FluxApp *flux
     cdef XtkScene scene
     cdef XtkCtrl root
@@ -1606,21 +1605,6 @@ def nav_transition(int prev, int next, mode):
     return xtk_nav_transition(prev, next, int(mode))
 
 
-def region(key, build):
-    cdef Runtime rt = running
-    return memo(key, ("region", rt.regions.get(key, 0) if rt is not None else 0), build)
-
-
-def invalidate(key):
-    cdef Runtime rt = running
-    if rt is None or rt.flux == NULL:
-        return False
-    rt.regions[key] = rt.regions.get(key, 0) + 1
-    rt.dirty = True
-    flux_app_invoke(rt.flux, wake_cb, <void *>rt.flux)
-    return True
-
-
 def post(msg):
     """Queue ``msg`` for ``update`` and wake the window thread. Safe to call from any thread.
 
@@ -1710,7 +1694,6 @@ def run(model, update, view, *, title="xenthon", width=960, height=640, theme=Th
     rt.view_fn = view
     rt.queue = []
     rt.calls = []
-    rt.regions = {}
     rt.dirty = True
     rt.tree = None
     rt.scene = xtk_scene_fromhost(host)
