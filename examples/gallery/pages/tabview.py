@@ -87,5 +87,10 @@ def view(s):
             on_select=lambda i: ("select", i), on_close=lambda i: ("close", i),
             on_move=lambda a, b: ("move", a, b), on_invoke="add",
         )),
+        common.example("Compact width mode, OnHover close buttons, non-closable first tab, reorder disabled.", xt.tabs(
+            xt.column(xt.text("Compact + OnHover close + Pinned tab"), p=12),
+            h=160, sel=0, widthmode="compact", closeoverlay="on_hover", reorder=False,
+            items=[xt.Tab("Pin", "Pinned", False), xt.Tab("Document", "Alpha"), xt.Tab("Document", "Beta")],
+        )),
         gap=20, items="stretch",
     )

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import xenthon as xt
 
@@ -17,14 +17,17 @@ class State:
     text: str = ""
     query: str = ""
     submitted: bool = False
+    open: bool = False
 
 
 def update(s, msg):
     match msg:
         case ("text", t):
-            return State(t, s.query, s.submitted)
+            return replace(s, text=t)
         case ("query", t, _):
-            return State(s.text, t, True)
+            return replace(s, query=t, submitted=True)
+        case ("open", v):
+            return replace(s, open=v)
     return s
 
 
@@ -40,9 +43,10 @@ def view(s):
     return xt.column(
         common.header("AutoSuggestBox", "Typing posts the text; the model filters its data; the next frame's suggestions open the list. Down/Up preview, Enter or the query button submit."),
         common.example("Prefix search over city names.", xt.column(
-            xt.suggest("Search cities...", w=320, text=s.text, items=suggestions(s.text), icon="Search",
+            xt.suggest("Search cities...", w=320, text=s.text, items=suggestions(s.text), icon="Search", maxlist=200, open=s.open, on_open=lambda v: ("open", v),
                        on_change=lambda t: ("text", t), on_query=lambda t, i: ("query", t, i)),
             xt.text(status, fontsize=13),
+            xt.text(f"List open: {'true' if s.open else 'false'}", fontsize=13),
             gap=12,
         )),
         gap=20, items="stretch",

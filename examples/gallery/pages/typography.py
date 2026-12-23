@@ -66,5 +66,10 @@ def view(s):
             ),
             gap=12, items="stretch",
         )),
+        common.example("Font style and decorations.", common.card(
+            xt.text("Italic underlined sample", fontsize=16, fontstyle="italic", decorations=1),
+            xt.text("Strikethrough sample", fontsize=16, decorations=2),
+            gap=8,
+        )),
         gap=20, items="stretch",
     )

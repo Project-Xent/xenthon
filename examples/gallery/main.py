@@ -31,7 +31,10 @@ class Gallery:
 def go(model, page):
     if page == model.page:
         return model
-    return replace(model, prev=model.page, page=page)
+    states = model.states
+    if model.page == Page.textbox and "textbox" in states:
+        states = {**states, "textbox": page_module("textbox").leave(states["textbox"])}
+    return replace(model, prev=model.page, page=page, states=states)
 
 
 def update(model, msg):

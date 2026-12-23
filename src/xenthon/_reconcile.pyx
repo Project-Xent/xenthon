@@ -32,6 +32,8 @@ K_SELRANGES = 10
 K_GRAD = 11
 K_F32S = 12
 K_POINTS = 13
+K_DATES = 14
+K_DENSITIES = 15
 
 P_NONE = XTK_EVENT_PAYLOAD_NONE
 P_BOOL = XTK_EVENT_PAYLOAD_BOOL
@@ -46,6 +48,7 @@ P_RANGE = XTK_EVENT_PAYLOAD_RANGE
 P_RANGES = XTK_EVENT_PAYLOAD_RANGES
 P_SCROLL = XTK_EVENT_PAYLOAD_SCROLL
 P_MOVE = XTK_EVENT_PAYLOAD_MOVE
+P_WINDOW = XTK_EVENT_PAYLOAD_WINDOW
 P_KEY = XTK_EVENT_PAYLOAD_KEY
 
 include "_ids.pxi"
@@ -509,6 +512,16 @@ cdef bytes _pack_f32s(object xs):
     return struct.pack(f"<{len(vals)}f", *vals) if vals else b""
 
 
+DENSITY_COLORS = 10
+
+
+cdef bytes _pack_density(object date, object colors):
+    cdef list slots = list(colors)[:DENSITY_COLORS]
+    n = len(slots)
+    slots += [0] * (DENSITY_COLORS - n)
+    return struct.pack("<iI10I", date, n, *slots)
+
+
 cdef bytes _pack_points(object pts):
     vals = []
     for p in pts:
@@ -529,6 +542,10 @@ cdef void put_prop(dict props, tuple entry, object value, str name) except *:
         props[pid] = (pid, K_BYTES, _pack_f32s(value))
     elif kind == K_POINTS:
         props[pid] = (pid, K_BYTES, _pack_points(value))
+    elif kind == K_DATES:
+        props[pid] = (pid, K_BYTES, struct.pack("<%di" % len(value), *value))
+    elif kind == K_DENSITIES:
+        props[pid] = (pid, K_BYTES, b"".join([_pack_density(date, colors) for date, colors in value]))
     else:
         props[pid] = (pid, kind, value)
 
@@ -548,7 +565,7 @@ cdef void put_a11y(dict props, A11y value) except *:
 
 
 cdef bint put_model(El e, Spec spec, str name, object value) except -1:
-    if name == "items" and spec.model in ("strings", "tabs", "selector", "tree"):
+    if name == "items" and spec.model in ("strings", "tabs", "segmented", "selector", "tree"):
         e.model = (spec.model, tuple(value))
         return True
     if name == "names" and spec.model == "names":
@@ -727,16 +744,17 @@ cdef XtkValue c_value(int kind, object v, list keep) except *:
 
 
 cdef object reset_value(int kind, uint32_t pid, uint32_t ty):
-    if kind == K_F32 and (pid == XTK_PROP_WIDTH or pid == XTK_PROP_HEIGHT):
-        return math.nan
+    cdef XtkValue v = xtk_prop_default(ty, pid, <XtkValueKind>kind)
     if kind == K_BOOL:
-        if pid == XTK_PROP_TAB_STOP:
-            return bool(xtk_catalog_tabstop(ty))
-        return pid == XTK_PROP_ENABLED
-    if kind == K_I32 and pid == XTK_PROP_TAB_INDEX:
-        return 2147483647
+        return bool(v.u.b)
+    if kind == K_I32:
+        return v.u.i32
+    if kind == K_F32:
+        return v.u.f32
+    if kind == K_ENUM:
+        return v.u.u32
     if kind == K_STRING:
-        return ""
+        return text(v.u.string.data, v.u.string.len)
     if kind == K_BYTES:
         return b""
     return 0
@@ -786,6 +804,8 @@ cdef tuple payload_args(const XtkEventPayload *p):
         return (ranges, p.u.ranges.lead)
     if kind == XTK_EVENT_PAYLOAD_MOVE:
         return (p.u.move.from_, p.u.move.to)
+    if kind == XTK_EVENT_PAYLOAD_WINDOW:
+        return (p.u.window.first, p.u.window.last)
     if kind == XTK_EVENT_PAYLOAD_SCROLL:
         return (ScrollPos(p.u.scroll.x, p.u.scroll.y, p.u.scroll.max_x, p.u.scroll.max_y),)
     return ()
@@ -835,7 +855,7 @@ cdef void stale(Node node):
 cdef uint32_t trampoline(void *arg, const XtkEvent *ev) noexcept with gil:
     cdef Node node = <Node>arg
     try:
-        if ev.id == XTK_EVENT_REALIZE:
+        if ev.id == XTK_EVENT_REALIZE and node.ty != XTK_CTRL_CALENDAR:
             node.window = (ev.payload.u.window.first, ev.payload.u.window.last, ev.payload.u.window.lanes)
             stale(node)
             node.rt.dirty = True
@@ -911,10 +931,29 @@ cdef bint set_tabs(XtkTxn *txn, XtkNodeRef target, tuple items) except *:
         raise MemoryError()
     try:
         for i, it in enumerate(items):
-            icon, label = (None, it) if isinstance(it, str) else it
-            arr[i].icon = cstr(icon, keep)
-            arr[i].label = cstr(label, keep)
+            it = (None, it) if isinstance(it, str) else it
+            arr[i].icon = cstr(it[0], keep)
+            arr[i].label = cstr(it[1], keep)
+            arr[i].not_closable = len(it) > 2 and not it[2]
         return xtk_txn_settabs(txn, target, arr, n)
+    finally:
+        PyMem_Free(arr)
+
+
+cdef bint set_segments(XtkTxn *txn, XtkNodeRef target, tuple items) except *:
+    cdef list keep = []
+    cdef int n = len(items)
+    cdef XtkSegmentedItem *arr = <XtkSegmentedItem *>PyMem_Malloc(max(n, 1) * sizeof(XtkSegmentedItem))
+    if arr == NULL:
+        raise MemoryError()
+    try:
+        for i, it in enumerate(items):
+            text, icon, tip, disabled = (it, None, None, False) if isinstance(it, str) else it
+            arr[i].text = cstr(text, keep)
+            arr[i].icon = cstr(icon, keep)
+            arr[i].tip = cstr(tip, keep)
+            arr[i].disabled = bool(disabled)
+        return xtk_txn_setsegitems(txn, target, arr, n)
     finally:
         PyMem_Free(arr)
 
@@ -944,12 +983,22 @@ cdef bint set_nav(XtkTxn *txn, XtkNodeRef target, tuple model) except *:
     cdef XtkNavItemDesc *arr = <XtkNavItemDesc *>PyMem_Malloc(max(n, 1) * sizeof(XtkNavItemDesc))
     if arr == NULL:
         raise MemoryError()
+    memset(arr, 0, max(n, 1) * sizeof(XtkNavItemDesc))
     try:
         for i, it in enumerate(items):
             it = it if isinstance(it, tuple) else (it, None, None)
             arr[i].kind = int(it[0])
             arr[i].icon = cstr(it[1], keep)
             arr[i].label = cstr(it[2], keep)
+            if len(it) > 3:
+                _, _, _, expanded, unrealized, badge = it
+                arr[i].expanded = bool(expanded)
+                arr[i].unrealized = bool(unrealized)
+                if badge is not None:
+                    arr[i].has_badge = True
+                    arr[i].badge_mode = int(badge[0])
+                    arr[i].badge_value = int(badge[1])
+                    arr[i].badge_icon = cstr(badge[2], keep)
         memset(&desc, 0, sizeof(desc))
         desc.items = arr
         desc.nitem = n
@@ -973,6 +1022,7 @@ cdef XtkTreeNodeDesc *tree_nodes(object nodes, list keep, list owned) except NUL
         arr[i].expanded = bool(node.expanded)
         arr[i].disabled = bool(node.disabled)
         arr[i].checked = bool(node.checked)
+        arr[i].unrealized = bool(node.unrealized)
         kids = node.children
         arr[i].child_count = len(kids)
         arr[i].children = tree_nodes(kids, keep, owned) if kids else NULL
@@ -999,6 +1049,8 @@ cdef void set_model(XtkTxn *txn, XtkNodeRef target, object model) except *:
         ok = set_strings(txn, target, value)
     elif kind == "tabs":
         ok = set_tabs(txn, target, value)
+    elif kind == "segmented":
+        ok = set_segments(txn, target, value)
     elif kind == "selector":
         ok = set_selector(txn, target, value)
     elif kind == "tree":

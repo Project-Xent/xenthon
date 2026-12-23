@@ -33,6 +33,7 @@ class State:
     scroll_x: float = 0.0
     ctx_act: str = ""
     ctx_name: str = ""
+    hidden: tuple = (False, False, False, False)
 
 
 def fit_width(col):
@@ -44,11 +45,17 @@ def with_width(widths, col, value):
     return tuple(value if i == col else w for i, w in enumerate(widths))
 
 
-def reorder(order, col, to):
-    if col not in order or not 0 <= to < COLS:
-        return order
-    moved = [c for c in order if c != col]
-    moved.insert(to, col)
+def visible(s):
+    return [col for col in s.order if not s.hidden[col]]
+
+
+def reorder(s, col, to):
+    vis = visible(s)
+    if col not in s.order or not 0 <= to < len(vis):
+        return s.order
+    at = s.order.index(vis[to])
+    moved = [c for c in s.order if c != col]
+    moved.insert(at, col)
     return tuple(moved)
 
 
@@ -61,11 +68,16 @@ def update(s, msg):
         case ("fit", col):
             return replace(s, widths=with_width(s.widths, col, fit_width(col)))
         case ("reorder", col, to):
-            return replace(s, order=reorder(s.order, col, to))
+            return replace(s, order=reorder(s, col, to))
         case ("scroll", x):
             return replace(s, scroll_x=x)
         case ("ctx", act, name):
             return replace(s, ctx_act=act, ctx_name=name)
+        case ("toggle_col", col) if 0 < col < COLS:
+            return replace(s, hidden=tuple(not v if i == col else v for i, v in enumerate(s.hidden)))
+        case "fit_all":
+            vis = visible(s)
+            return replace(s, widths=tuple(fit_width(i) if i in vis else w for i, w in enumerate(s.widths)))
     return s
 
 
@@ -74,13 +86,33 @@ def sorted_rows(s):
     return sorted(DATA, key=key, reverse=s.desc)
 
 
+def align(col):
+    return "right" if col == 3 else "left"
+
+
+def column_menu(s):
+    toggles = [
+        {"label": HEADERS[col], "menukind": "toggle", "checked": not s.hidden[col], "on_invoke": ("toggle_col", col)}
+        for col in range(1, COLS)
+    ]
+    return [*toggles, xt.sep, {"label": "Size all columns to fit", "icon": "AutoEnhanceOn", "on_invoke": "fit_all"}]
+
+
+def toolbar(s):
+    boxes = [
+        xt.checkbox(HEADERS[col], checked=not s.hidden[col], on_change=lambda _, col=col: ("toggle_col", col))
+        for col in range(1, COLS)
+    ]
+    return xt.row(*boxes, xt.button("Size all to fit", on_invoke="fit_all"), gap=12, items="center", wrap="wrap")
+
+
 def column(s, col):
     if s.sort != col:
         direction = "none"
     else:
         direction = "descending" if s.desc else "ascending"
     return xt.colitem(
-        HEADERS[col], w=s.widths[col], sort=direction,
+        HEADERS[col], w=s.widths[col], minw=80, maxw=480, textalign=align(col), sort=direction,
         on_invoke=("sort", col),
         on_resize=lambda w: ("resize", col, w),
         on_fit=("fit", col),
@@ -91,12 +123,12 @@ def column(s, col):
 def details_row(s, rows, index):
     name = rows[index][0][0]
     cells = []
-    for col in s.order:
-        cells.append(xt.text(rows[index][0][col], w=s.widths[col] - CELL_PAD, ml=CELL_PAD,
-                             fontsize=12 if col > 0 else 14, textwrap=False, trim="char"))
+    for col in visible(s):
+        cells.append(xt.text(rows[index][0][col], w=s.widths[col] - 2 * CELL_PAD, mx=CELL_PAD,
+                             textalign=align(col), fontsize=12 if col > 0 else 14, textwrap=False, trim="char"))
     return xt.context_menu(xt.row(*cells, items="center"), [
-        {"label": "Open item", "icon": "OpenInNewWindow", "on_invoke": ("ctx", "Open item", name)},
-        {"label": "Copy name", "icon": "Copy", "on_invoke": ("ctx", "Copy name", name)},
+        {"label": "Open item", "icon": "OpenInNewWindow", "on_invoke": ("ctx", "Open", name)},
+        {"label": "Copy name", "icon": "Copy", "on_invoke": ("ctx", "Copy", name)},
         xt.sep,
         {"label": "Properties", "icon": "Info", "on_invoke": ("ctx", "Properties", name)},
     ])
@@ -104,26 +136,27 @@ def details_row(s, rows, index):
 
 def view(s):
     rows = sorted_rows(s)
-    total_w = sum(s.widths)
-    header = xt.colheader(
-        *[column(s, col) for col in s.order],
+    vis = visible(s)
+    total_w = sum(s.widths[col] for col in vis)
+    header = xt.context_menu(xt.colheader(
+        *[column(s, col) for col in vis],
         x=s.scroll_x, ml=16, mr=12, on_scroll=lambda p: ("scroll", p.x),
-    )
+    ), column_menu(s))
     list_view = xt.list(
         h=380, itemh=36, contentw=total_w + 28.0, x=s.scroll_x, y=float("nan"),
         on_scroll=lambda p: ("scroll", p.x),
         virtual=xt.items(len(rows), lambda i: details_row(s, rows, i)),
     )
-    table = xt.context_menu(xt.card(xt.column(header, list_view, items="stretch"), items="stretch"), [
-        {"label": "Reset sort", "icon": "Sort", "on_invoke": ("sort", 0)},
-        {"label": "Fit first column", "icon": "AutoEnhanceOn", "on_invoke": ("fit", 0)},
-    ])
+    table = xt.column(header, list_view, items="stretch")
     status = (f'Scroll X: {s.scroll_x:.0f} px | Context menu: {s.ctx_act} "{s.ctx_name}"'
-              if s.ctx_act else f"Scroll X: {s.scroll_x:.0f} px | Right-click any row for ContextFlyout")
+              if s.ctx_act else f"Scroll X: {s.scroll_x:.0f} px | Right-click header to toggle columns, Tab to splitter or Alt+Left/Right to reorder")
     return xt.column(
         common.header("Details header", "File Explorer's column header over a virtualized list, horizontally synced."),
-        common.example("Click a header to sort, drag/Shift+wheel to scroll header & list together, right-click any row.", xt.column(
-            table, xt.text(status, fontsize=12), gap=8, items="stretch",
+        common.example("Click to sort, drag/double-click/keyboard splitter to resize, drag or Alt+Left/Right to reorder.", xt.context_menu(
+            xt.column(toolbar(s), table, xt.text(status, fontsize=12), gap=8, items="stretch"), [
+                {"label": "Reset sort", "icon": "Sort", "on_invoke": ("sort", 0)},
+                {"label": "Size all to fit", "icon": "AutoEnhanceOn", "on_invoke": "fit_all"},
+            ],
         )),
         gap=20, items="stretch",
     )

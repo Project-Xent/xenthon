@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import xenthon as xt
 
@@ -8,15 +8,21 @@ import common
 @dataclass(frozen=True)
 class State:
     clicks: int = 0
+    presses: int = 0
+    hovers: int = 0
     disabled: bool = False
 
 
 def update(s, msg):
     match msg:
         case "click":
-            return State(s.clicks + 1, s.disabled)
+            return replace(s, clicks=s.clicks + 1)
+        case "press":
+            return replace(s, presses=s.presses + 1)
+        case "hover":
+            return replace(s, hovers=s.hovers + 1)
         case ("disable", v):
-            return State(s.clicks, v)
+            return replace(s, disabled=v)
     return s
 
 
@@ -45,5 +51,9 @@ def view(s):
                 gap=8, items="center", wrap="wrap",
             ),
         )),
+        common.example("ClickMode Press / Hover.", common.demo([
+            xt.button("Press mode", clickmode="press", on_invoke="press"),
+            xt.button("Hover mode", clickmode="hover", on_invoke="hover"),
+        ], f"Press: {s.presses} | Hover: {s.hovers}")),
         gap=20, items="stretch",
     )

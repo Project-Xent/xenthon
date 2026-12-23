@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import xenthon as xt
 
@@ -9,14 +9,17 @@ import common
 class State:
     back: int = 0
     pane: int = 0
+    slots: bool = False
 
 
 def update(s, msg):
     match msg:
         case "back":
-            return State(s.back + 1, s.pane)
+            return replace(s, back=s.back + 1)
         case "pane":
-            return State(s.back, s.pane + 1)
+            return replace(s, pane=s.pane + 1)
+        case "slots":
+            return replace(s, slots=not s.slots)
     return s
 
 
@@ -26,7 +29,7 @@ def slots_demo(visible):
     return xt.titlebar(
         "FluXent Gallery",
         xt.navslot(xt.text("Left header", fontsize=12), key="left-header", titleslot="left_header"),
-        xt.navslot(xt.button("Remove slots", on_invoke="pane"), key="content", titleslot="content"),
+        xt.navslot(xt.button("Remove slots", on_invoke="slots"), key="content", titleslot="content"),
         xt.navslot(xt.text("Right header", fontsize=12), key="right-header", titleslot="right_header"),
         subtitle="Preview",
     )
@@ -41,8 +44,8 @@ def view(s):
             gap=0, items="stretch", padding=(0, 0, 0, 0),
         )),
         common.example("Content, left header, and right header", xt.column(
-            xt.button("Toggle title bar slots", on_invoke="pane"),
-            slots_demo(s.pane & 1 != 0),
+            xt.button("Toggle title bar slots", on_invoke="slots"),
+            slots_demo(s.slots),
             gap=8, items="stretch",
         )),
         common.example("Button events.", common.card(

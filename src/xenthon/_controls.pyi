@@ -21,10 +21,32 @@ class TreeNode(NamedTuple):
     disabled: bool = ...
     checked: bool = ...
     children: tuple[TreeNode, ...] = ...
+    unrealized: bool = ...
+class Tab(NamedTuple):
+    icon: str | None = ...
+    label: str = ...
+    closable: bool = ...
+class Segment(NamedTuple):
+    text: str | None = ...
+    icon: str | None = ...
+    tip: str | None = ...
+    disabled: bool = ...
+class NavBadge(NamedTuple):
+    mode: BadgeMode | int = ...
+    value: int = ...
+    icon: str | None = ...
+class NavItem(NamedTuple):
+    kind: NavKind
+    icon: str | None = ...
+    label: str | None = ...
+    expanded: bool = ...
+    unrealized: bool = ...
+    badge: NavBadge | None = ...
 Sep = object
 sep: Final[Sep]
 def menusep() -> El[Any]: ...
 def context_menu(el: El[Msg], entries: Sequence[Mapping[str, Any] | Sep | El[Msg]], /) -> El[Msg]: ...
+def popup(el: El[Msg], content: El[Msg], /) -> El[Msg]: ...
 def items(count: int, item: Callable[[int], El[Msg]], /) -> Items[Msg]: ...
 def map_msg(f: Callable[[Sub], Msg], el: El[Sub], /) -> El[Msg]: ...
 def memo(key: object, revision: object, build: Callable[[], El[Msg]], /) -> El[Msg]: ...
@@ -556,6 +578,26 @@ class ScrollMode(IntEnum):
     AUTO: int
 
 
+class SegmentedStyle(IntEnum):
+    DEFAULT: int
+    PIVOT: int
+    BUTTON: int
+
+
+class SettingsAlign(IntEnum):
+    RIGHT: int
+    LEFT: int
+    VERTICAL: int
+
+
+class SettingsSlot(IntEnum):
+    CONTENT: int
+    DESCRIPTION: int
+    HEADER_CONTENT: int
+    ITEMS_HEADER: int
+    ITEMS_FOOTER: int
+
+
 class SliderSnap(IntEnum):
     STEP: int
     TICKS: int
@@ -689,6 +731,10 @@ class TickPlacement(IntEnum):
     BOTTOM_RIGHT: int
     OUTSIDE: int
     NONE: int
+
+
+class TipSlot(IntEnum):
+    HERO: int
 
 
 class TitleBarSlot(IntEnum):
@@ -2211,7 +2257,7 @@ def nav(
     on_displaychanged: Msg | Callable[[int], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
-    items: Sequence[NavKind | tuple[NavKind, str | None, str | None]] | None = None,
+    items: Sequence[NavKind | tuple[NavKind, str | None, str | None] | NavItem] | None = None,
     titlebar: NavTitleBar | None = None,
     title: str | None = None,
 ) -> El[Msg]: ...
@@ -2276,6 +2322,9 @@ def tabs(
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     addvisible: bool | None = None,
+    widthmode: TabWidthMode | Literal["equal", "size_to_content", "compact"] | None = None,
+    closeoverlay: TabCloseOverlay | Literal["auto", "on_hover", "always"] | None = None,
+    reorder: bool | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -2287,7 +2336,7 @@ def tabs(
     on_move: Msg | Callable[[int, int], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
-    items: Sequence[str | tuple[str | None, str]] | None = None,
+    items: Sequence[str | tuple[str | None, str] | Tab] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -3543,6 +3592,9 @@ def calendar(
     tabstop: bool | None = None,
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    selecteddates: Sequence[int] | None = None,
+    blackoutdates: Sequence[int] | None = None,
+    densities: Sequence[tuple[int, Sequence[int]]] | None = None,
     m: float | None = None,
     mx: float | None = None,
     my: float | None = None,
@@ -3550,10 +3602,9 @@ def calendar(
     a11y: A11y | None = None,
     on_date: Msg | Callable[[int, bool], Msg] | None = None,
     on_displaychanged: Msg | Callable[[int], Msg] | None = None,
+    on_visiblerange: Msg | Callable[[int, int], Msg] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
-    virtual: Items[Msg] | None = None,
-    groups: tuple[Sequence[int], Callable[[int], El[Msg]]] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -3747,6 +3798,7 @@ def appbarbutton(
     on_invoke: Msg | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    menu: Sequence[Mapping[str, Any] | Sep] | None = None,
 ) -> El[Msg]: ...
 
 
@@ -3897,6 +3949,8 @@ def navslot(
     tabindex: int | None = None,
     tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
     titleslot: TitleBarSlot | Literal["left_header", "content", "right_header"] | None = None,
+    settingsslot: SettingsSlot | Literal["content", "description", "header_content", "items_header", "items_footer"] | None = None,
+    tipslot: TipSlot | Literal["hero"] | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
 ) -> El[Msg]: ...
@@ -4208,6 +4262,159 @@ def path(
 ) -> El[Msg]: ...
 
 
+def segmented(
+    *children: El[Msg] | None,
+    key: int | str | None = None,
+    focus: bool | int | str | None = None,
+    w: float | None = None,
+    h: float | None = None,
+    grow: float | None = None,
+    alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
+    ml: float | None = None,
+    mt: float | None = None,
+    mr: float | None = None,
+    mb: float | None = None,
+    tip: str | None = None,
+    lang: str | None = None,
+    enabled: bool | None = None,
+    sel: int | None = None,
+    nitem: int | None = None,
+    dir: StackDirection | Literal["column", "row"] | None = None,
+    mode: ListSelMode | Literal["single", "none", "multiple", "extended"] | None = None,
+    style: SegmentedStyle | Literal["default", "pivot", "button"] | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    selranges: Sequence[SelRange | tuple[int, int]] | None = None,
+    m: float | None = None,
+    mx: float | None = None,
+    my: float | None = None,
+    margin: tuple[float, float, float, float] | None = None,
+    a11y: A11y | None = None,
+    on_select: Msg | Callable[[int], Msg] | None = None,
+    on_selectranges: Msg | Callable[[list[SelRange], int], Msg] | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    items: Sequence[str | Segment] | None = None,
+) -> El[Msg]: ...
+
+
+def segitem(
+    text: str | El[Msg] | None = None,
+    /,
+    *children: El[Msg] | None,
+    key: int | str | None = None,
+    focus: bool | int | str | None = None,
+    w: float | None = None,
+    h: float | None = None,
+    grow: float | None = None,
+    alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
+    ml: float | None = None,
+    mt: float | None = None,
+    mr: float | None = None,
+    mb: float | None = None,
+    tip: str | None = None,
+    lang: str | None = None,
+    icon: str | None = None,
+    enabled: bool | None = None,
+    selected: bool | None = None,
+    expanded: bool | None = None,
+    checked: bool | None = None,
+    menukind: MenuItemKind | Literal["normal", "toggle", "radio"] | None = None,
+    groupname: str | None = None,
+    accel: str | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    m: float | None = None,
+    mx: float | None = None,
+    my: float | None = None,
+    margin: tuple[float, float, float, float] | None = None,
+    a11y: A11y | None = None,
+    on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+) -> El[Msg]: ...
+
+
+def settingscard(
+    text: str | El[Msg] | None = None,
+    /,
+    *children: El[Msg] | None,
+    key: int | str | None = None,
+    focus: bool | int | str | None = None,
+    w: float | None = None,
+    h: float | None = None,
+    grow: float | None = None,
+    alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
+    ml: float | None = None,
+    mt: float | None = None,
+    mr: float | None = None,
+    mb: float | None = None,
+    tip: str | None = None,
+    lang: str | None = None,
+    icon: str | None = None,
+    description: str | None = None,
+    enabled: bool | None = None,
+    clickable: bool | None = None,
+    actionicon: str | None = None,
+    actiontip: str | None = None,
+    actionvisible: bool | None = None,
+    align: SettingsAlign | Literal["right", "left", "vertical"] | None = None,
+    wrapwidth: float | None = None,
+    noiconwidth: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    m: float | None = None,
+    mx: float | None = None,
+    my: float | None = None,
+    margin: tuple[float, float, float, float] | None = None,
+    a11y: A11y | None = None,
+    on_invoke: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+) -> El[Msg]: ...
+
+
+def settingsexpander(
+    text: str | El[Msg] | None = None,
+    /,
+    *children: El[Msg] | None,
+    key: int | str | None = None,
+    focus: bool | int | str | None = None,
+    w: float | None = None,
+    h: float | None = None,
+    grow: float | None = None,
+    alignself: FlexAlign | Literal["auto", "start", "end", "center", "stretch", "baseline"] | None = None,
+    ml: float | None = None,
+    mt: float | None = None,
+    mr: float | None = None,
+    mb: float | None = None,
+    tip: str | None = None,
+    lang: str | None = None,
+    icon: str | None = None,
+    description: str | None = None,
+    enabled: bool | None = None,
+    expanded: bool | None = None,
+    wrapwidth: float | None = None,
+    noiconwidth: float | None = None,
+    tabstop: bool | None = None,
+    tabindex: int | None = None,
+    tabnav: TabNav | Literal["local", "cycle", "once"] | None = None,
+    m: float | None = None,
+    mx: float | None = None,
+    my: float | None = None,
+    margin: tuple[float, float, float, float] | None = None,
+    a11y: A11y | None = None,
+    on_toggle: Msg | Callable[[bool], Msg] | None = None,
+    on_expanding: Msg | None = None,
+    on_collapsed: Msg | None = None,
+    on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+) -> El[Msg]: ...
+
+
 def row(
     *children: El[Msg] | None,
     key: int | str | None = None,
@@ -4406,6 +4613,7 @@ def iconappbarbutton(
     on_invoke: Msg | None = None,
     on_keydown: Msg | Callable[[KeyEvent], Msg | None] | None = None,
     on_keyup: Msg | Callable[[KeyEvent], Msg | None] | None = None,
+    menu: Sequence[Mapping[str, Any] | Sep] | None = None,
 ) -> El[Msg]: ...
 
 

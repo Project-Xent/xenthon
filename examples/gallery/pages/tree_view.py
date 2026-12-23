@@ -14,6 +14,8 @@ class State:
     invoke: int = -1
     docs_expanded: bool = True
     pictures_expanded: bool = False
+    lazy_loaded: bool = False
+    lazy_expanded: bool = False
 
 
 def update(s, msg):
@@ -27,7 +29,16 @@ def update(s, msg):
         case ("expand", index, expanded):
             pictures = 3 if s.docs_expanded else 1
             return replace(s, pictures_expanded=expanded) if index == pictures else s
+        case ("lazy_expand", 0, expanded):
+            return replace(s, lazy_loaded=s.lazy_loaded or expanded, lazy_expanded=expanded)
     return s
+
+
+def lazy_folder(s):
+    if s.lazy_loaded:
+        return xt.TreeNode("Lazy Folder (Loaded)", "Folder", s.lazy_expanded,
+                           children=(xt.TreeNode("Loaded A"), xt.TreeNode("Loaded B")))
+    return xt.TreeNode("Lazy Folder (Click chevron)", "Folder", s.lazy_expanded, unrealized=True)
 
 
 def view(s):
@@ -48,6 +59,10 @@ def view(s):
             xt.text(sel, fontsize=13),
             xt.text(inv, fontsize=13),
             gap=12, items="stretch",
+        )),
+        common.example("Custom glyphs (+/-) and HasUnrealizedChildren lazy loading on expand.", xt.tree(
+            h=140, items=[lazy_folder(s)], expandedglyph="-", collapsedglyph="+",
+            on_expand=lambda i, on: ("lazy_expand", i, on),
         )),
         gap=20, items="stretch",
     )

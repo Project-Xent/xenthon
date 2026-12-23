@@ -16,6 +16,8 @@ class State:
     open_len: float = 256.0
     compact_len: float = 48.0
     nav: int = -1
+    scrim: bool = False
+    events: int = 0
 
 
 def update(s, msg):
@@ -34,6 +36,10 @@ def update(s, msg):
             return replace(s, compact_len=v)
         case ("nav", i):
             return replace(s, nav=i)
+        case ("scrim", b):
+            return replace(s, scrim=b)
+        case "event":
+            return replace(s, events=s.events + 1)
     return s
 
 
@@ -71,16 +77,15 @@ def option(header, control):
 def options(s):
     return xt.column(
         xt.button("IsPaneOpen", style="accent" if s.open else "standard", on_invoke="toggle"),
-        option("Placement", xt.row(
-            xt.toggleswitch(checked=s.right, on_change=lambda b: ("place", b)),
-            xt.text("Right" if s.right else "Left"),
-            gap=12, items="center",
-        )),
+        xt.toggleswitch(checked=s.right, header="Placement", oncontent="Right", offcontent="Left",
+                        on_change=lambda b: ("place", b)),
         option("DisplayMode", xt.combo("", w=196, items=MODES, sel=s.mode, on_select=lambda m: ("mode", m))),
         option("OpenPaneLength", xt.slider(
             w=196, min=128, max=500, value=s.open_len, step=8, on_change=lambda v: ("open_len", v))),
         option("CompactPaneLength", xt.slider(
             w=196, min=24, max=128, value=s.compact_len, step=8, on_change=lambda v: ("compact_len", v))),
+        xt.checkbox("LightDismissOverlayMode: On", checked=s.scrim, on_change=lambda b: ("scrim", b)),
+        xt.text(f"Pane events: {s.events}", fontsize=13),
         gap=12, items="start",
     )
 
@@ -95,6 +100,8 @@ def view(s):
                 display=xt.SplitViewDisplayMode(s.mode),
                 placement="right" if s.right else "left",
                 openlen=s.open_len, compactlen=s.compact_len,
+                overlaymode="on" if s.scrim else "auto",
+                on_opening="event", on_opened="event", on_closing="event", on_closed="event",
             ),
             options(s),
             gap=24, wrap="wrap",

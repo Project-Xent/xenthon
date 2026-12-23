@@ -19,6 +19,11 @@ class State:
     name: str = ""
     password: str = ""
     notes: str = ""
+    sel_text: str = "Hello Xent TextBox"
+    sel_start: int = 0
+    sel_length: int = 0
+    pastes: int = 0
+    sel_push: int = 0
 
 
 def update(s, msg):
@@ -29,7 +34,19 @@ def update(s, msg):
             return replace(s, password=t)
         case ("notes", t):
             return replace(s, notes=t)
+        case ("sel_text", t):
+            return replace(s, sel_text=t)
+        case ("sel", start, length):
+            return replace(s, sel_start=int(start), sel_length=int(length))
+        case "sel_five":
+            return replace(s, sel_start=0, sel_length=5, sel_push=s.sel_push + 1)
+        case "paste":
+            return replace(s, pastes=s.pastes + 1)
     return s
+
+
+def leave(s):
+    return replace(s, sel_push=0)
 
 
 def view(s):
@@ -60,6 +77,17 @@ def view(s):
         common.example("A read-only multiline TextBox.", common.demo(
             xt.textbox("", w=380, h=96, text=READONLY_LOG, multiline=True, readonly=True),
             "Scrollable read-only log",
+        )),
+        common.example("Controlled selection and paste notification.", common.demo(
+            xt.column(
+                xt.textbox(
+                    "Select or paste here", w=340, text=s.sel_text, focus=s.sel_push or None,
+                    selstart=s.sel_start, sellength=s.sel_length, on_change=lambda t: ("sel_text", t),
+                    on_selection=lambda start, length: ("sel", start, length), on_paste=lambda _: "paste",
+                ),
+                xt.button("Select first 5", on_invoke="sel_five"),
+                gap=8, items="start",
+            ), f"Selection: {s.sel_start}, {s.sel_length} | Pastes: {s.pastes}",
         )),
         gap=20, items="stretch",
     )

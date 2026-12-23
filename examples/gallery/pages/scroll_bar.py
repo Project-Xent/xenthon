@@ -9,6 +9,7 @@ import common
 class State:
     v: float = 200.0
     h: float = 0.0
+    done: int = 0
 
 
 def update(s, msg):
@@ -17,7 +18,13 @@ def update(s, msg):
             return replace(s, v=x)
         case ("h", x):
             return replace(s, h=x)
+        case "scrolled":
+            return replace(s, done=s.done + 1)
     return s
+
+
+def wide_content(label):
+    return xt.card(xt.text(label), w=600, h=400, p=12)
 
 
 def view(s):
@@ -33,6 +40,20 @@ def view(s):
         )),
         common.example("A disabled ScrollBar.", common.demo(
             xt.scrollbar(h=200, max=1000, value=300, viewport=200, enabled=False),
+        )),
+        common.example("ScrollViewer: visible horizontal bar, hidden vertical bar with VerticalAnchorRatio=1 (left) vs VerticalScrollMode=Disabled (right).", common.demo(
+            xt.row(
+                xt.scroll(
+                    wide_content("H Visible / V Hidden / VAnchor=1.0"), w=260, h=160,
+                    a11y=xt.A11y(id="scroll-sv-main", name="ScrollViewer Anchor"),
+                    hbar="visible", vbar="hidden", vanchor=1, on_scrollend="scrolled",
+                ),
+                xt.scroll(
+                    wide_content("VScrollMode=Disabled"), w=260, h=160,
+                    a11y=xt.A11y(id="scroll-sv-locked", name="ScrollViewer VLocked"), vmode="disabled",
+                ),
+                gap=16,
+            ), f"Scroll completed: {s.done}",
         )),
         gap=20, items="stretch",
     )

@@ -35,39 +35,41 @@ class Page(IntEnum):
     looping = 27
     cat_layout = 28
     expander = 29
-    split_view = 30
-    pager = 31
-    scroll_bar = 32
-    cat_media = 33
-    image = 34
-    person_picture = 35
-    shapes = 36
-    motion = 37
-    cat_menus = 38
-    commandbar = 39
-    menus = 40
-    dialog = 41
-    teaching_tip = 42
-    cat_navigation = 43
-    breadcrumb = 44
-    navigation_view = 45
-    selector_bar = 46
-    tabview = 47
-    cat_status = 48
-    badge = 49
-    infobar = 50
-    progress = 51
-    tooltip = 52
-    cat_text = 53
-    autosuggest = 54
-    numberbox = 55
-    typography = 56
-    textbox = 57
-    cat_windowing = 58
-    title_bar = 59
-    materials = 60
-    drag_drop = 61
-    settings = 62
+    settings_controls = 30
+    split_view = 31
+    pager = 32
+    scroll_bar = 33
+    cat_media = 34
+    image = 35
+    person_picture = 36
+    shapes = 37
+    motion = 38
+    cat_menus = 39
+    commandbar = 40
+    menus = 41
+    dialog = 42
+    teaching_tip = 43
+    cat_navigation = 44
+    breadcrumb = 45
+    navigation_view = 46
+    segmented = 47
+    selector_bar = 48
+    tabview = 49
+    cat_status = 50
+    badge = 51
+    infobar = 52
+    progress = 53
+    tooltip = 54
+    cat_text = 55
+    autosuggest = 56
+    numberbox = 57
+    typography = 58
+    textbox = 59
+    cat_windowing = 60
+    title_bar = 61
+    materials = 62
+    drag_drop = 63
+    settings = 64
 
 
 class Entry(NamedTuple):
@@ -107,8 +109,9 @@ ENTRIES = (
     Entry(Page.date_picker, NavKind.CHILD, None, "DatePicker", ""),
     Entry(Page.time_picker, NavKind.CHILD, None, "TimePicker", ""),
     Entry(Page.looping, NavKind.CHILD, None, "LoopingSelector", ""),
-    Entry(Page.cat_layout, NavKind.ITEM, "PreviewLink", "Layout & scrolling", "Expander, SplitView, PagerControl, and ScrollBar."),
+    Entry(Page.cat_layout, NavKind.ITEM, "PreviewLink", "Layout & scrolling", "Expander, SettingsCard, SplitView, PagerControl, and ScrollBar."),
     Entry(Page.expander, NavKind.CHILD, None, "Expander", ""),
+    Entry(Page.settings_controls, NavKind.CHILD, None, "SettingsCard & Expander", ""),
     Entry(Page.split_view, NavKind.CHILD, None, "SplitView", ""),
     Entry(Page.pager, NavKind.CHILD, None, "PagerControl", ""),
     Entry(Page.scroll_bar, NavKind.CHILD, None, "ScrollBar", ""),
@@ -122,9 +125,10 @@ ENTRIES = (
     Entry(Page.menus, NavKind.CHILD, None, "Menus & links", ""),
     Entry(Page.dialog, NavKind.CHILD, None, "ContentDialog", ""),
     Entry(Page.teaching_tip, NavKind.CHILD, None, "TeachingTip", ""),
-    Entry(Page.cat_navigation, NavKind.ITEM, "GlobalNavButton", "Navigation", "BreadcrumbBar, NavigationView, SelectorBar, and TabView."),
+    Entry(Page.cat_navigation, NavKind.ITEM, "GlobalNavButton", "Navigation", "BreadcrumbBar, NavigationView, Segmented, SelectorBar, and TabView."),
     Entry(Page.breadcrumb, NavKind.CHILD, None, "BreadcrumbBar", ""),
     Entry(Page.navigation_view, NavKind.CHILD, None, "NavigationView", ""),
+    Entry(Page.segmented, NavKind.CHILD, None, "Segmented", ""),
     Entry(Page.selector_bar, NavKind.CHILD, None, "SelectorBar", ""),
     Entry(Page.tabview, NavKind.CHILD, None, "TabView", ""),
     Entry(Page.cat_status, NavKind.ITEM, "Info", "Status & info", "InfoBadge, InfoBar, progress, and tooltips."),
@@ -153,4 +157,5 @@ ALIASES = (
     (Page.menus, "MenuBar"),
     (Page.menus, "MenuFlyout"),
     (Page.pull_refresh, "RefreshContainer"),
+    (Page.settings_controls, "SettingsExpander"),
 )

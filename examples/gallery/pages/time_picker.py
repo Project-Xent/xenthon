@@ -15,20 +15,28 @@ def update(s, msg):
     match msg:
         case ("pick12", t):
             return replace(s, t12=t)
+        case "clear":
+            return replace(s, t12=-1)
         case ("pick24", t):
             return replace(s, t24=t)
     return s
 
 
 def time_text(minutes):
+    if minutes < 0:
+        return "(no time)"
     return f"Picked: {minutes // 60:02d}:{minutes % 60:02d}"
 
 
 def view(s):
     return xt.column(
-        common.header("TimePicker", "Like the DatePicker, a button over a flyout of looping selectors. The clock follows the system unless the control says 12 or 24 hours, and the minutes step by the minute increment."),
-        common.example("A 12-hour TimePicker.", common.demo(
-            xt.timepicker(header="Alarm", time=s.t12, clock="h12", on_value=lambda t: ("pick12", t)), time_text(s.t12),
+        common.header("TimePicker", "Like the DatePicker, a button over a flyout of looping selectors. The clock follows Windows.Globalization DateTimeFormatter unless 12 or 24 hours is specified, and SelectedTime is nullable."),
+        common.example("A 12-hour TimePicker with nullable SelectedTime.", common.demo(
+            xt.row(
+                xt.timepicker(header="Alarm", time=s.t12, clock="h12", on_value=lambda t: ("pick12", t)),
+                xt.button("Clear time", on_invoke="clear"),
+                gap=12, items="end",
+            ), time_text(s.t12),
         )),
         common.example("A 24-hour clock with a 15 minute increment.", common.demo(
             xt.timepicker(header="Departure", time=s.t24, clock="h24", step=15, on_value=lambda t: ("pick24", t)), time_text(s.t24),

@@ -13,6 +13,9 @@ class State:
     vert: float = 40.0
     lo: float = 30.0
     hi: float = 70.0
+    reversed: float = 30.0
+    drags: int = 0
+    dragging: bool = False
 
 
 def update(s, msg):
@@ -27,6 +30,12 @@ def update(s, msg):
             return replace(s, vert=v)
         case ("range", lo, hi):
             return replace(s, lo=lo, hi=hi)
+        case ("reversed", v):
+            return replace(s, reversed=v)
+        case ("drag", True):
+            return replace(s, dragging=True)
+        case ("drag", False):
+            return replace(s, dragging=False, drags=s.drags + 1)
     return s
 
 
@@ -51,8 +60,14 @@ def view(s):
         )),
         common.example("A range Slider: two thumbs that cannot cross, each reachable with Tab.", common.demo(
             xt.slider(w=300, range=True, rangestart=s.lo, rangeend=s.hi, tick=10, tickplace="outside",
-                      on_range=lambda lo, hi: ("range", lo, hi)),
-            f"{s.lo:.0f} - {s.hi:.0f}",
+                      on_range=lambda lo, hi: ("range", lo, hi),
+                      on_thumbstart=lambda _: ("drag", True), on_thumbend=lambda _: ("drag", False)),
+            f"{s.lo:.0f} - {s.hi:.0f} | drags: {s.drags}{' (dragging)' if s.dragging else ''}",
+        )),
+        common.example("A reversed Slider with a Header and no thumb tooltip.", common.demo(
+            xt.slider(w=300, value=s.reversed, reversed=True, thumbtip=False, header="Volume",
+                      on_change=lambda v: ("reversed", v)),
+            f"{s.reversed:.0f}",
         )),
         gap=20, items="stretch",
     )

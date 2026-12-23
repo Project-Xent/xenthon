@@ -119,5 +119,8 @@ def view(s):
         common.example("Grouped with sticky headers: the current group's header stays pinned until the next one pushes it out.", xt.list(
             h=360, sel=-1, groups=(CONTACT_GROUPS, contact_header), names=CONTACT_NAMES, virtual=xt.items(0, contact_row),
         )),
+        common.example("Multi-select without check boxes (NoMultiCheckBox).", xt.list(
+            h=160, itemh=36, mode="multiple", multicheck=False, virtual=xt.items(6, list_row),
+        )),
         gap=20, items="stretch",
     )

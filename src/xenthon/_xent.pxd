@@ -225,6 +225,13 @@ cdef extern from "xtk/xtk_scene.h" nogil:
     ctypedef struct XtkTabDesc:
         const char *icon
         const char *label
+        bint not_closable
+
+    ctypedef struct XtkSegmentedItem:
+        const char *text
+        const char *icon
+        const char *tip
+        bint disabled
 
     ctypedef struct XtkSelectorItem:
         const char *text
@@ -235,6 +242,12 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         int kind
         const char *icon
         const char *label
+        bint unrealized
+        bint expanded
+        bint has_badge
+        uint32_t badge_mode
+        int badge_value
+        const char *badge_icon
 
     ctypedef struct XtkNavDesc:
         const XtkNavItemDesc *items
@@ -249,6 +262,7 @@ cdef extern from "xtk/xtk_scene.h" nogil:
         bint expanded
         bint disabled
         bint checked
+        bint unrealized
         const XtkTreeNodeDesc *children
         int32_t child_count
 
@@ -259,11 +273,16 @@ cdef extern from "xtk/xtk_scene.h" nogil:
     bint xtk_txn_settree(XtkTxn *txn, XtkNodeRef target, const XtkTreeDesc *tree)
     bint xtk_txn_setitems(XtkTxn *txn, XtkNodeRef target, const char *const *items, int count)
     bint xtk_txn_setselitems(XtkTxn *txn, XtkNodeRef target, const XtkSelectorItem *items, int count)
+    bint xtk_txn_setsegitems(XtkTxn *txn, XtkNodeRef target, const XtkSegmentedItem *items, int count)
     bint xtk_txn_settabs(XtkTxn *txn, XtkNodeRef target, const XtkTabDesc *tabs, int count)
     bint xtk_txn_setnav(XtkTxn *txn, XtkNodeRef target, const XtkNavDesc *nav)
 
 
 cdef extern from "xtk/xtk_catalog.h" nogil:
+    ctypedef enum XtkValueKind:
+        pass
+
+    XtkValue xtk_prop_default(XtkCtrlId type, XtkPropertyId id, XtkValueKind kind)
     uint32_t xtk_catalog_mirrors(XtkCtrlId control, XtkEventId event, XtkPropertyId *out)
     bint xtk_catalog_tabstop(XtkCtrlId control)
 

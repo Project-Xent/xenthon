@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import xenthon as xt
 
@@ -10,12 +10,18 @@ TITLES = ["Sunrise", "Forest", "Ocean", "Dunes", "Aurora"]
 @dataclass(frozen=True)
 class State:
     page: int = 0
+    wrap: int = 0
+    endless: int = 0
 
 
 def update(s, msg):
     match msg:
         case ("select", i):
-            return State(i)
+            return replace(s, page=i)
+        case ("wrap", i):
+            return replace(s, wrap=i)
+        case ("endless", i):
+            return replace(s, endless=i)
     return s
 
 
@@ -35,6 +41,14 @@ def view(s):
             xt.flip(*[flip_page(i) for i in range(5)], w=560, h=300, sel=s.page, on_select=select),
             xt.pips(nitem=5, sel=s.page, nav="on_hover", on_select=select),
             gap=12, items="center",
+        )),
+        common.example("PipsPager with Wrap, PreviousButton=Visible, NextButton=OnHover.", common.demo(
+            xt.pips(nitem=5, sel=s.wrap, wrap="wrap", prevvis="visible", nextvis="on_hover", on_select=lambda i: ("wrap", i)),
+            f"Page {s.wrap + 1} of 5",
+        )),
+        common.example("PipsPager without a known page count: a negative count keeps adding pages.", common.demo(
+            xt.pips(nitem=-1, sel=s.endless, prevvis="visible", nextvis="visible", on_select=lambda i: ("endless", i)),
+            f"Page {s.endless + 1}",
         )),
         gap=20, items="stretch",
     )
